@@ -42,9 +42,7 @@ Check the official guide for installing root CA certificates on Ubuntu:
 ## Upcoming changes
 - Subscription management callbacks to network functions.
 
-Compliance of the 5G Network functions can be found at [5G Compliance](https://docs.sd-core.opennetworking.org/main/overview/3gpp-compliance-5g.html)
 
 ## Reach out to us through
 
-1. #sdcore-dev channel in [ONF Community Slack](https://aether5g-project.slack.com)
-2. Raise Github [issues](https://github.com/omec-project/udr/issues/new)
+Raise a GitHub issue in this repository.
