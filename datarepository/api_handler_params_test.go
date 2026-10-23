@@ -11,8 +11,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/gin-gonic/gin"
 	"github.com/Shiva-Marshall/Tossi-libs/openapi/models"
+	"github.com/gin-gonic/gin"
 	udrContext "github.com/omec-project/udr/context"
 )
 
