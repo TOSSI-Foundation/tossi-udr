@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/google/uuid"
 	"github.com/Shiva-Marshall/Tossi-libs/openapi/models"
+	"github.com/google/uuid"
 	"github.com/omec-project/udr/context"
 	"github.com/omec-project/udr/factory"
 )

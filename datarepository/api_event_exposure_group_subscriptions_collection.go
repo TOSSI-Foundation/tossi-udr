@@ -21,13 +21,13 @@ package datarepository
 import (
 	"net/http"
 
-	"github.com/gin-gonic/gin"
 	"github.com/Shiva-Marshall/Tossi-libs/openapi"
 	"github.com/Shiva-Marshall/Tossi-libs/openapi/models"
 	"github.com/Shiva-Marshall/Tossi-libs/openapi/utils"
+	"github.com/Shiva-Marshall/Tossi-libs/util/httpwrapper"
+	"github.com/gin-gonic/gin"
 	"github.com/omec-project/udr/logger"
 	"github.com/omec-project/udr/producer"
-	"github.com/Shiva-Marshall/Tossi-libs/util/httpwrapper"
 )
 
 // Post /subscription-data/group-data/:ueGroupId/ee-subscriptions
