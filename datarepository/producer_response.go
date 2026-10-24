@@ -6,11 +6,11 @@ package datarepository
 import (
 	"net/http"
 
+	"github.com/Shiva-Marshall/Tossi-libs/openapi"
+	"github.com/Shiva-Marshall/Tossi-libs/openapi/utils"
+	"github.com/Shiva-Marshall/Tossi-libs/util/httpwrapper"
 	"github.com/gin-gonic/gin"
-	"github.com/omec-project/openapi/v2"
-	"github.com/omec-project/openapi/v2/utils"
 	"github.com/omec-project/udr/logger"
-	"github.com/omec-project/util/httpwrapper"
 )
 
 // writeProducerResponse serialises a producer response for handlers wired up by
