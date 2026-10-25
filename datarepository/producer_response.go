@@ -53,7 +53,7 @@ func bindProducerJSON(c *gin.Context, out any) bool {
 }
 
 // appDataQueryIDs collects a repeated query parameter, accepting the 3GPP name
-// first and then the spellings used by existing free5GC/omec clients.
+// first and then the spellings used by existing free5GC-based clients.
 func appDataQueryIDs(c *gin.Context, names ...string) []string {
 	for _, n := range names {
 		if vals, ok := c.GetQueryArray(n); ok && len(vals) > 0 {
