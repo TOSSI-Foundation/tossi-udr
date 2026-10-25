@@ -27,7 +27,7 @@ func HTTPReadPFDData(c *gin.Context) {
 	logger.DataRepoLog.Debugln("Handle Get /application-data/pfds")
 
 	// 3GPP TS 29.504 names this "appId"; accept the spellings emitted by
-	// existing free5GC/omec NEF clients too.
+	// existing free5GC-based NEF clients too.
 	appIDs := appDataQueryIDs(c, "appId", "app-ids", "appIds")
 
 	rsp := producer.HandleApplicationDataPfdsGet(appIDs)
