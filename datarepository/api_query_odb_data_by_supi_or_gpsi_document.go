@@ -19,9 +19,9 @@ package datarepository
 import (
 	"net/http"
 
-	"github.com/Shiva-Marshall/Tossi-libs/openapi"
-	"github.com/Shiva-Marshall/Tossi-libs/openapi/utils"
-	"github.com/Shiva-Marshall/Tossi-libs/util/httpwrapper"
+	"github.com/TOSSI-Foundation/Tossi-libs/openapi"
+	"github.com/TOSSI-Foundation/Tossi-libs/openapi/utils"
+	"github.com/TOSSI-Foundation/Tossi-libs/util/httpwrapper"
 	"github.com/gin-gonic/gin"
 	"github.com/omec-project/udr/logger"
 	"github.com/omec-project/udr/producer"
@@ -30,7 +30,7 @@ import (
 // Get /subscription-data/:ueId/operator-determined-barring-data
 // Retrieve ODB Data data by SUPI or GPSI
 func HTTPGetOdbData(c *gin.Context) {
-	logger.DataRepoLog.Debugln("Handle Get /subscription-data/:ueId/operator-determined-barring-data")
+	logger.DataRepoLog.Debugw("Handle Get /subscription-data/:ueId/operator-determined-barring-data")
 	req := httpwrapper.NewRequest(c.Request, nil)
 	req.Params["ueId"] = c.Params.ByName("ueId")
 
@@ -38,7 +38,7 @@ func HTTPGetOdbData(c *gin.Context) {
 
 	responseBody, err := openapi.SetBody(rsp.Body, contentTypeJSON)
 	if err != nil {
-		logger.DataRepoLog.Errorln(err)
+		logger.DataRepoLog.Errorw("Get odb data failed", "error", err)
 		problemDetails := utils.ProblemDetailsSystemFailure(err.Error())
 		c.JSON(http.StatusInternalServerError, problemDetails)
 	} else {

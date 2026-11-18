@@ -6,9 +6,9 @@ package datarepository
 import (
 	"net/http"
 
-	"github.com/Shiva-Marshall/Tossi-libs/openapi"
-	"github.com/Shiva-Marshall/Tossi-libs/openapi/utils"
-	"github.com/Shiva-Marshall/Tossi-libs/util/httpwrapper"
+	"github.com/TOSSI-Foundation/Tossi-libs/openapi"
+	"github.com/TOSSI-Foundation/Tossi-libs/openapi/utils"
+	"github.com/TOSSI-Foundation/Tossi-libs/util/httpwrapper"
 	"github.com/gin-gonic/gin"
 	"github.com/omec-project/udr/logger"
 )
@@ -31,7 +31,7 @@ func writeProducerResponse(c *gin.Context, rsp *httpwrapper.Response) {
 
 	responseBody, err := openapi.SetBody(rsp.Body, contentTypeJSON)
 	if err != nil {
-		logger.DataRepoLog.Errorln(err)
+		logger.DataRepoLog.Errorw("Write producer response failed", "error", err)
 		problemDetails := utils.ProblemDetailsSystemFailure(err.Error())
 		c.JSON(http.StatusInternalServerError, problemDetails)
 		return
@@ -44,7 +44,7 @@ func writeProducerResponse(c *gin.Context, rsp *httpwrapper.Response) {
 // MalformedRequestSyntax ProblemDetails if it cannot be parsed.
 func bindProducerJSON(c *gin.Context, out any) bool {
 	if err := c.ShouldBindJSON(out); err != nil {
-		logger.DataRepoLog.Errorf("malformed request body: %v", err)
+		logger.DataRepoLog.Errorw("Malformed request body", "error", err)
 		problemDetails := utils.ProblemDetailsMalformedRequestSyntax(err.Error())
 		c.JSON(int(problemDetails.GetStatus()), problemDetails)
 		return false
