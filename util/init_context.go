@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/Shiva-Marshall/Tossi-libs/openapi/models"
+	"github.com/TOSSI-Foundation/Tossi-libs/openapi/models"
 	"github.com/google/uuid"
 	"github.com/omec-project/udr/context"
 	"github.com/omec-project/udr/factory"
@@ -18,7 +18,7 @@ import (
 
 func InitUdrContext(context *context.UDRContext) {
 	config := factory.UdrConfig
-	logger.UtilLog.Infof("udrconfig Info: Version[%s] Description[%s]", config.Info.Version, config.Info.Description)
+	logger.UtilLog.Infow("Configuration loaded", "version", config.Info.Version, "description", config.Info.Description)
 	configuration := config.Configuration
 	context.NfId = uuid.New().String()
 	context.RegisterIPv4 = factory.UDR_DEFAULT_IPV4 // default localhost
@@ -44,7 +44,7 @@ func InitUdrContext(context *context.UDRContext) {
 	if configuration.NrfUri != "" {
 		context.NrfUri = configuration.NrfUri
 	} else {
-		logger.UtilLog.Warnln("NRF Uri is empty. Using localhost as NRF IPv4 address")
+		logger.UtilLog.Warnw("No NRF address configured: using localhost")
 		context.NrfUri = fmt.Sprintf("%s://%s:%d", context.UriScheme, "127.0.0.1", 29510)
 	}
 }
@@ -52,11 +52,11 @@ func InitUdrContext(context *context.UDRContext) {
 func setBindingIPv4(context *context.UDRContext, sbi *factory.Sbi) {
 	context.BindingIPv4 = os.Getenv(sbi.BindingIPv4)
 	if context.BindingIPv4 != "" {
-		logger.UtilLog.Infoln("parsing ServerIPv4 address from ENV variable")
+		logger.UtilLog.Infow("Reading the SBI server address from the environment")
 	} else {
 		context.BindingIPv4 = sbi.BindingIPv4
 		if context.BindingIPv4 == "" {
-			logger.UtilLog.Warnln("error parsing ServerIPv4 address as string. Using the 0.0.0.0 address as default")
+			logger.UtilLog.Warnw("Server IPv4 address unreadable: using 0.0.0.0")
 			context.BindingIPv4 = "0.0.0.0"
 		}
 	}

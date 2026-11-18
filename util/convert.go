@@ -9,7 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/Shiva-Marshall/Tossi-libs/openapi/models"
+	"github.com/TOSSI-Foundation/Tossi-libs/openapi/models"
 	"github.com/omec-project/udr/logger"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
@@ -17,7 +17,7 @@ import (
 func MapToByte(data map[string]interface{}) []byte {
 	ret, err := json.Marshal(data)
 	if err != nil {
-		logger.UtilLog.Error(err)
+		logger.UtilLog.Errorw("Map to byte failed", "error", err)
 	}
 	return ret
 }
@@ -25,7 +25,7 @@ func MapToByte(data map[string]interface{}) []byte {
 func MapArrayToByte(data []map[string]interface{}) []byte {
 	ret, err := json.Marshal(data)
 	if err != nil {
-		logger.UtilLog.Error(err)
+		logger.UtilLog.Errorw("Map array to byte failed", "error", err)
 	}
 	return ret
 }
@@ -33,7 +33,7 @@ func MapArrayToByte(data []map[string]interface{}) []byte {
 func PrimitiveAToByte(data []interface{}) []byte {
 	ret, err := json.Marshal(data)
 	if err != nil {
-		logger.UtilLog.Error(err)
+		logger.UtilLog.Errorw("Primitive a to byte failed", "error", err)
 	}
 	return ret
 }
@@ -41,12 +41,12 @@ func PrimitiveAToByte(data []interface{}) []byte {
 func ToBsonM(data interface{}) bson.M {
 	tmp, err := json.Marshal(data)
 	if err != nil {
-		logger.UtilLog.Error(err)
+		logger.UtilLog.Errorw("To bson m failed", "error", err)
 	}
 	putData := bson.M{}
 	err = json.Unmarshal(tmp, &putData)
 	if err != nil {
-		logger.UtilLog.Error(err)
+		logger.UtilLog.Errorw("To bson m failed", "error", err)
 	}
 	return putData
 }

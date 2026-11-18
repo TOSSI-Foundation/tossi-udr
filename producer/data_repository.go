@@ -7,15 +7,16 @@ package producer
 import (
 	"encoding/json"
 	"fmt"
+	tossilog "github.com/TOSSI-Foundation/Tossi-libs/util/logger"
 	"net/http"
 	"reflect"
 	"strconv"
 	"strings"
 
-	"github.com/Shiva-Marshall/Tossi-libs/openapi"
-	"github.com/Shiva-Marshall/Tossi-libs/openapi/models"
-	"github.com/Shiva-Marshall/Tossi-libs/openapi/utils"
-	"github.com/Shiva-Marshall/Tossi-libs/util/httpwrapper"
+	"github.com/TOSSI-Foundation/Tossi-libs/openapi"
+	"github.com/TOSSI-Foundation/Tossi-libs/openapi/models"
+	"github.com/TOSSI-Foundation/Tossi-libs/openapi/utils"
+	"github.com/TOSSI-Foundation/Tossi-libs/util/httpwrapper"
 	jsonpatch "github.com/evanphx/json-patch/v5"
 	"github.com/go-viper/mapstructure/v2"
 	udr_context "github.com/omec-project/udr/context"
@@ -98,7 +99,7 @@ var CurrentResourceUri string
 func getDataFromDB(collName string, filter bson.M) (map[string]interface{}, *models.ProblemDetails) {
 	data, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Get data from DB failed", "error", errGetOne)
 	}
 	if data == nil {
 		return nil, utils.ProblemDetailsDataNotFound()
@@ -112,13 +113,13 @@ func getDataFromDB(collName string, filter bson.M) (map[string]interface{}, *mod
 func deleteDataFromDB(collName string, filter bson.M) error {
 	errDelOne := CommonDBClient.RestfulAPIDeleteOne(collName, filter)
 	if errDelOne != nil {
-		logger.DataRepoLog.Warnln(errDelOne)
+		logger.DataRepoLog.Warnw("Delete data from DB failed", "error", errDelOne)
 	}
 	return errDelOne
 }
 
 func HandleQueryAmData(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle QueryAmData")
+	logger.DataRepoLog.Debugw("Handle QueryAmData")
 
 	collName := CollAmData
 	ueId := request.Params[ParamUeId]
@@ -137,7 +138,7 @@ func QueryAmDataProcedure(collName string, ueId string, servingPlmnId string) (*
 	filter := bson.M{ParamUeId: ueId, ParamServingPlmnId: servingPlmnId}
 	accessAndMobilitySubscriptionData, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Query AM data procedure failed", "error", errGetOne)
 	}
 	if accessAndMobilitySubscriptionData != nil {
 		return &accessAndMobilitySubscriptionData, nil
@@ -146,7 +147,7 @@ func QueryAmDataProcedure(collName string, ueId string, servingPlmnId string) (*
 }
 
 func HandleAmfContext3gpp(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle AmfContext3gpp")
+	logger.DataRepoLog.Debugw("Handle AmfContext3gpp")
 	collName := SUBSCDATA_CTXDATA_AMF_3GPPACCESS
 	patchItem := request.Body.([]models.PatchItem)
 	ueId := request.Params[ParamUeId]
@@ -164,19 +165,19 @@ func AmfContext3gppProcedure(collName string, ueId string, patchItem []models.Pa
 	filter := bson.M{ParamUeId: ueId}
 	origValue, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("AMF context3gpp procedure failed", "error", errGetOne)
 	}
 
 	patchJSON, err := json.Marshal(patchItem)
 	if err != nil {
-		logger.DataRepoLog.Errorln(err)
+		logger.DataRepoLog.Errorw("AMF context3gpp procedure failed", "error", err)
 	}
 	failure := CommonDBClient.RestfulAPIJSONPatch(collName, filter, patchJSON)
 
 	if failure == nil {
 		newValue, errGetOneNew := CommonDBClient.RestfulAPIGetOne(collName, filter)
 		if errGetOneNew != nil {
-			logger.DataRepoLog.Warnln(errGetOneNew)
+			logger.DataRepoLog.Warnw("AMF context3gpp procedure failed", "error", errGetOneNew)
 		}
 		PreHandleOnDataChangeNotify(ueId, CurrentResourceUri, patchItem, origValue, newValue)
 		return nil
@@ -185,7 +186,7 @@ func AmfContext3gppProcedure(collName string, ueId string, patchItem []models.Pa
 }
 
 func HandleCreateAmfContext3gpp(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle CreateAmfContext3gpp")
+	logger.DataRepoLog.Debugw("Handle CreateAmfContext3gpp")
 
 	Amf3GppAccessRegistration := request.Body.(models.Amf3GppAccessRegistration)
 	ueId := request.Params[ParamUeId]
@@ -210,13 +211,13 @@ func CreateAmfContext3gppProcedure(collName string, ueId string,
 
 	_, errPutOne := CommonDBClient.RestfulAPIPutOne(collName, filter, putData)
 	if errPutOne != nil {
-		logger.DataRepoLog.Warnln(errPutOne)
+		logger.DataRepoLog.Warnw("Create AMF context3gpp procedure failed", "error", errPutOne)
 	}
 	return errPutOne
 }
 
 func HandleQueryAmfContext3gpp(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle QueryAmfContext3gpp")
+	logger.DataRepoLog.Debugw("Handle QueryAmfContext3gpp")
 
 	ueId := request.Params[ParamUeId]
 	collName := SUBSCDATA_CTXDATA_AMF_3GPPACCESS
@@ -239,7 +240,7 @@ func QueryAmfContext3gppProcedure(collName string, ueId string) (*map[string]int
 	filter := bson.M{ParamUeId: ueId}
 	amf3GppAccessRegistration, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Query AMF context3gpp procedure failed", "error", errGetOne)
 	}
 
 	if amf3GppAccessRegistration != nil {
@@ -249,7 +250,7 @@ func QueryAmfContext3gppProcedure(collName string, ueId string) (*map[string]int
 }
 
 func HandleAmfContextNon3gpp(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle AmfContextNon3gpp")
+	logger.DataRepoLog.Debugw("Handle AmfContextNon3gpp")
 
 	ueId := request.Params[ParamUeId]
 	collName := SUBSCDATA_CTXDATA_AMF_NON3GPPACCESS
@@ -271,18 +272,18 @@ func AmfContextNon3gppProcedure(ueId string, collName string, patchItem []models
 ) *models.ProblemDetails {
 	origValue, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("AMF context non3gpp procedure failed", "error", errGetOne)
 	}
 
 	patchJSON, err := json.Marshal(patchItem)
 	if err != nil {
-		logger.DataRepoLog.Error(err)
+		logger.DataRepoLog.Errorw("AMF context non3gpp procedure failed", "error", err)
 	}
 	failure := CommonDBClient.RestfulAPIJSONPatch(collName, filter, patchJSON)
 	if failure == nil {
 		newValue, errGetOneNew := CommonDBClient.RestfulAPIGetOne(collName, filter)
 		if errGetOneNew != nil {
-			logger.DataRepoLog.Warnln(errGetOneNew)
+			logger.DataRepoLog.Warnw("AMF context non3gpp procedure failed", "error", errGetOneNew)
 		}
 		PreHandleOnDataChangeNotify(ueId, CurrentResourceUri, patchItem, origValue, newValue)
 		return nil
@@ -291,7 +292,7 @@ func AmfContextNon3gppProcedure(ueId string, collName string, patchItem []models
 }
 
 func HandleCreateAmfContextNon3gpp(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle CreateAmfContextNon3gpp")
+	logger.DataRepoLog.Debugw("Handle CreateAmfContextNon3gpp")
 
 	AmfNon3GppAccessRegistration := request.Body.(models.AmfNon3GppAccessRegistration)
 	collName := SUBSCDATA_CTXDATA_AMF_NON3GPPACCESS
@@ -316,13 +317,13 @@ func CreateAmfContextNon3gppProcedure(AmfNon3GppAccessRegistration models.AmfNon
 
 	_, errPutOne := CommonDBClient.RestfulAPIPutOne(collName, filter, putData)
 	if errPutOne != nil {
-		logger.DataRepoLog.Warnln(errPutOne)
+		logger.DataRepoLog.Warnw("Create AMF context non3gpp procedure failed", "error", errPutOne)
 	}
 	return errPutOne
 }
 
 func HandleQueryAmfContextNon3gpp(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle QueryAmfContextNon3gpp")
+	logger.DataRepoLog.Debugw("Handle QueryAmfContextNon3gpp")
 
 	collName := SUBSCDATA_CTXDATA_AMF_NON3GPPACCESS
 	ueId := request.Params[ParamUeId]
@@ -346,7 +347,7 @@ func QueryAmfContextNon3gppProcedure(collName string, ueId string) (*map[string]
 	filter := bson.M{ParamUeId: ueId}
 	response, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Query AMF context non3gpp procedure failed", "error", errGetOne)
 	}
 
 	if response != nil {
@@ -356,7 +357,7 @@ func QueryAmfContextNon3gppProcedure(collName string, ueId string) (*map[string]
 }
 
 func HandleModifyAuthentication(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle ModifyAuthentication")
+	logger.DataRepoLog.Debugw("Handle ModifyAuthentication")
 
 	collName := CollAuthenticationSubscription
 	ueId := request.Params[ParamUeId]
@@ -376,25 +377,25 @@ func ModifyAuthenticationProcedure(collName string, ueId string, patchItem []mod
 	filter := bson.M{ParamUeId: ueId}
 	origValue, errGetOne := AuthDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Modify authentication procedure failed", "error", errGetOne)
 	}
 	if sequenceNumber, ok := origValue["sequenceNumber"].(string); ok {
 		origValue["sequenceNumber"] = map[string]interface{}{"sqn": sequenceNumber}
 		if _, errPut := AuthDBClient.RestfulAPIPutOne(collName, filter, origValue); errPut != nil {
-			logger.DataRepoLog.Warnln(errPut)
+			logger.DataRepoLog.Warnw("Modify authentication procedure failed", "error", errPut)
 		}
 	}
 
 	patchJSON, err := json.Marshal(patchItem)
 	if err != nil {
-		logger.DataRepoLog.Error(err)
+		logger.DataRepoLog.Errorw("Modify authentication procedure failed", "error", err)
 	}
 	failure := AuthDBClient.RestfulAPIJSONPatch(collName, filter, patchJSON)
 
 	if failure == nil {
 		newValue, errGetOneNew := AuthDBClient.RestfulAPIGetOne(collName, filter)
 		if errGetOneNew != nil {
-			logger.DataRepoLog.Warnln(errGetOneNew)
+			logger.DataRepoLog.Warnw("Modify authentication procedure failed", "error", errGetOneNew)
 		}
 		PreHandleOnDataChangeNotify(ueId, CurrentResourceUri, patchItem, origValue, newValue)
 		return nil
@@ -403,7 +404,7 @@ func ModifyAuthenticationProcedure(collName string, ueId string, patchItem []mod
 }
 
 func HandleQueryAuthSubsData(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle QueryAuthSubsData")
+	logger.DataRepoLog.Debugw("Handle QueryAuthSubsData")
 
 	collName := CollAuthenticationSubscription
 	ueId := request.Params[ParamUeId]
@@ -428,7 +429,7 @@ func QueryAuthSubsDataProcedure(collName string, ueId string) (map[string]interf
 
 	authenticationSubscription, errGetOne := AuthDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Query auth subs data procedure failed", "error", errGetOne)
 	}
 
 	if authenticationSubscription != nil {
@@ -441,7 +442,7 @@ func QueryAuthSubsDataProcedure(collName string, ueId string) (map[string]interf
 }
 
 func HandleCreateAuthenticationSoR(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle CreateAuthenticationSoR")
+	logger.DataRepoLog.Debugw("Handle CreateAuthenticationSoR")
 	putData := util.ToBsonM(request.Body)
 	ueId := request.Params[ParamUeId]
 	collName := SUBSCDATA_SORDATA
@@ -462,13 +463,13 @@ func CreateAuthenticationSoRProcedure(collName string, ueId string, putData bson
 
 	_, errPutOne := CommonDBClient.RestfulAPIPutOne(collName, filter, putData)
 	if errPutOne != nil {
-		logger.DataRepoLog.Warnln(errPutOne)
+		logger.DataRepoLog.Warnw("Create authentication SoR procedure failed", "error", errPutOne)
 	}
 	return errPutOne
 }
 
 func HandleQueryAuthSoR(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle QueryAuthSoR")
+	logger.DataRepoLog.Debugw("Handle QueryAuthSoR")
 
 	ueId := request.Params[ParamUeId]
 	collName := SUBSCDATA_SORDATA
@@ -493,7 +494,7 @@ func QueryAuthSoRProcedure(collName string, ueId string) (map[string]interface{}
 
 	sorData, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Query auth SoR procedure failed", "error", errGetOne)
 	}
 
 	if sorData != nil {
@@ -503,7 +504,7 @@ func QueryAuthSoRProcedure(collName string, ueId string) (map[string]interface{}
 }
 
 func HandleCreateAuthenticationStatus(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle CreateAuthenticationStatus")
+	logger.DataRepoLog.Debugw("Handle CreateAuthenticationStatus")
 
 	putData := util.ToBsonM(request.Body)
 	ueId := request.Params[ParamUeId]
@@ -525,13 +526,13 @@ func CreateAuthenticationStatusProcedure(collName string, ueId string, putData b
 
 	_, errPutOne := CommonDBClient.RestfulAPIPutOne(collName, filter, putData)
 	if errPutOne != nil {
-		logger.DataRepoLog.Warnln(errPutOne)
+		logger.DataRepoLog.Warnw("Create authentication status procedure failed", "error", errPutOne)
 	}
 	return errPutOne
 }
 
 func HandleQueryAuthenticationStatus(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle QueryAuthenticationStatus")
+	logger.DataRepoLog.Debugw("Handle QueryAuthenticationStatus")
 
 	ueId := request.Params[ParamUeId]
 	collName := SUBSCDATA_AUTHDATA_AUTHSTATUS
@@ -558,7 +559,7 @@ func QueryAuthenticationStatusProcedure(collName string, ueId string) (*map[stri
 
 	authEvent, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Query authentication status procedure failed", "error", errGetOne)
 	}
 
 	if authEvent != nil {
@@ -568,7 +569,7 @@ func QueryAuthenticationStatusProcedure(collName string, ueId string) (*map[stri
 }
 
 func HandleApplicationDataInfluenceDataGet(queryParams map[string][]string) *httpwrapper.Response {
-	logger.DataRepoLog.Debugf("handle ApplicationDataInfluenceDataGet: queryParams=%#v", queryParams)
+	logger.DataRepoLog.Debugw("Handle ApplicationDataInfluenceDataGet", "query_params", tossilog.Lazy(queryParams))
 
 	influIDs := queryParams["influence-Ids"]
 	dnns := queryParams["dnns"]
@@ -593,7 +594,7 @@ func getApplicationDataInfluenceDatafromDB(influIDs, dnns, snssais,
 	filter := bson.M{}
 	allInfluDatas, errGetMany := CommonDBClient.RestfulAPIGetMany(APPDATA_INFLUDATA_DB_COLLECTION_NAME, filter)
 	if errGetMany != nil {
-		logger.DataRepoLog.Warnln(errGetMany)
+		logger.DataRepoLog.Warnw("Get application data influence datafrom DB failed", "error", errGetMany)
 	}
 	var matchedInfluDatas []map[string]interface{}
 	matchedInfluDatas = filterDataByString(ParamInfluenceId, influIDs, allInfluDatas)
@@ -639,17 +640,17 @@ func filterDataBySnssai(snssaiValues []string,
 		dataSnssai := models.NewSnssaiWithDefaults()
 		if err := json.Unmarshal(
 			util.MapToByte(data["snssai"].(map[string]interface{})), dataSnssai); err != nil {
-			logger.DataRepoLog.Warnln(err)
+			logger.DataRepoLog.Warnw("Filter data by snssai failed", "error", err)
 			continue
 		}
-		logger.DataRepoLog.Debugf("dataSnssai=%#v", dataSnssai)
+		logger.DataRepoLog.Debugw("DataSnssai", "data_snssai", tossilog.Lazy(dataSnssai))
 		for _, v := range snssaiValues {
 			filterSnssai := models.NewSnssaiWithDefaults()
 			if err := json.Unmarshal([]byte(v), filterSnssai); err != nil {
-				logger.DataRepoLog.Warnln(err)
+				logger.DataRepoLog.Warnw("Filter data by snssai failed", "error", err)
 				continue
 			}
-			logger.DataRepoLog.Debugf("filterSnssai=%#v", filterSnssai)
+			logger.DataRepoLog.Debugw("FilterSnssai", "filter_snssai", tossilog.Lazy(filterSnssai))
 			if snssaiEqual(*dataSnssai, *filterSnssai) {
 				matchedDatas = append(matchedDatas, data)
 				break
@@ -660,7 +661,7 @@ func filterDataBySnssai(snssaiValues []string,
 }
 
 func HandleApplicationDataInfluenceDataInfluenceIdDelete(influID string) *httpwrapper.Response {
-	logger.DataRepoLog.Debugf("handle ApplicationDataInfluenceDataInfluenceIdDelete: influID=%q", influID)
+	logger.DataRepoLog.Debugw("Handle ApplicationDataInfluenceDataInfluenceIdDelete", "influ_id", influID)
 
 	deleteApplicationDataIndividualInfluenceDataFromDB(influID)
 
@@ -680,7 +681,7 @@ func deleteApplicationDataIndividualInfluenceDataFromDB(influID string) {
 func HandleApplicationDataInfluenceDataInfluenceIdPatch(influID string,
 	trInfluDataPatch *models.TrafficInfluDataPatch,
 ) *httpwrapper.Response {
-	logger.DataRepoLog.Debugf("handle ApplicationDataInfluenceDataInfluenceIdPatch: influID=%q", influID)
+	logger.DataRepoLog.Debugw("Handle ApplicationDataInfluenceDataInfluenceIdPatch", "influ_id", influID)
 
 	response, status := patchApplicationDataIndividualInfluenceDataToDB(influID, trInfluDataPatch)
 	stats.IncrementUdrApplicationDataStats("update", InfluenceData, "SUCCESS")
@@ -695,7 +696,7 @@ func patchApplicationDataIndividualInfluenceDataToDB(influID string,
 
 	oldData, errGetOne := CommonDBClient.RestfulAPIGetOne(APPDATA_INFLUDATA_DB_COLLECTION_NAME, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Patch application data individual influence data to DB failed", "error", errGetOne)
 	}
 	if oldData == nil {
 		return nil, http.StatusNotFound
@@ -723,7 +724,7 @@ func patchApplicationDataIndividualInfluenceDataToDB(influID string,
 	newData[ParamInfluenceId] = influID
 	_, errPutOne := CommonDBClient.RestfulAPIPutOne(APPDATA_INFLUDATA_DB_COLLECTION_NAME, filter, newData)
 	if errPutOne != nil {
-		logger.DataRepoLog.Warnln(errPutOne)
+		logger.DataRepoLog.Warnw("Patch application data individual influence data to DB failed", "error", errPutOne)
 	}
 	// Roll back to origin data before return
 	delete(newData, ParamInfluenceId)
@@ -734,7 +735,7 @@ func patchApplicationDataIndividualInfluenceDataToDB(influID string,
 func HandleApplicationDataInfluenceDataInfluenceIdPut(influID string,
 	trInfluData *models.TrafficInfluData,
 ) *httpwrapper.Response {
-	logger.DataRepoLog.Debugf("handle ApplicationDataInfluenceDataInfluenceIdPut: influID=%q", influID)
+	logger.DataRepoLog.Debugw("Handle ApplicationDataInfluenceDataInfluenceIdPut", "influ_id", influID)
 
 	response, status := putApplicationDataIndividualInfluenceDataToDB(influID, trInfluData)
 
@@ -751,7 +752,7 @@ func putApplicationDataIndividualInfluenceDataToDB(influID string,
 	data[ParamInfluenceId] = influID
 	isExisted, errPutOne := CommonDBClient.RestfulAPIPutOne(APPDATA_INFLUDATA_DB_COLLECTION_NAME, filter, data)
 	if errPutOne != nil {
-		logger.DataRepoLog.Warnln(errPutOne)
+		logger.DataRepoLog.Warnw("Put application data individual influence data to DB failed", "error", errPutOne)
 	}
 	// Roll back to origin data before return
 	delete(data, ParamInfluenceId)
@@ -763,7 +764,7 @@ func putApplicationDataIndividualInfluenceDataToDB(influID string,
 }
 
 func HandleApplicationDataInfluenceDataSubsToNotifyGet(queryParams map[string][]string) *httpwrapper.Response {
-	logger.DataRepoLog.Debugf("handle ApplicationDataInfluenceDataSubsToNotifyGet: queryParams=%#v", queryParams)
+	logger.DataRepoLog.Debugw("Handle ApplicationDataInfluenceDataSubsToNotifyGet", "query_params", tossilog.Lazy(queryParams))
 
 	dnn := queryParams["dnn"]
 	snssai := queryParams["snssai"]
@@ -816,7 +817,7 @@ func getApplicationDataInfluenceDataSubsToNotifyfromDB(dnn, snssai, intGroupID,
 	}
 	matchedSubs, errGetMany := CommonDBClient.RestfulAPIGetMany(APPDATA_INFLUDATA_SUBSC_DB_COLLECTION_NAME, filter)
 	if errGetMany != nil {
-		logger.DataRepoLog.Warnln(errGetMany)
+		logger.DataRepoLog.Warnw("Get application data influence data subs to notifyfrom DB failed", "error", errGetMany)
 	}
 	if len(snssai) != 0 {
 		matchedSubs = filterDataBySnssais(snssai[0], matchedSubs)
@@ -836,17 +837,17 @@ func filterDataBySnssais(snssaiValue string,
 	var matchedDatas []map[string]interface{}
 	filterSnssai := models.NewSnssaiWithDefaults()
 	if err := json.Unmarshal([]byte(snssaiValue), filterSnssai); err != nil {
-		logger.DataRepoLog.Warnln(err)
+		logger.DataRepoLog.Warnw("Filter data by snssais failed", "error", err)
 	}
-	logger.DataRepoLog.Debugf("filterSnssai=%#v", filterSnssai)
+	logger.DataRepoLog.Debugw("FilterSnssai", "filter_snssai", tossilog.Lazy(filterSnssai))
 	for _, data := range datas {
 		var dataSnssais []models.Snssai
 		if err := json.Unmarshal(
 			util.PrimitiveAToByte(data["snssais"].(bson.A)), &dataSnssais); err != nil {
-			logger.DataRepoLog.Warnln(err)
+			logger.DataRepoLog.Warnw("Filter data by snssais failed", "error", err)
 			continue
 		}
-		logger.DataRepoLog.Debugf("dataSnssais=%#v", dataSnssais)
+		logger.DataRepoLog.Debugw("DataSnssais", "data_snssais", tossilog.Lazy(dataSnssais))
 		for _, v := range dataSnssais {
 			if snssaiEqual(v, *filterSnssai) {
 				matchedDatas = append(matchedDatas, data)
@@ -858,7 +859,7 @@ func filterDataBySnssais(snssaiValue string,
 }
 
 func HandleApplicationDataInfluenceDataSubsToNotifyPost(trInfluSub *models.TrafficInfluSub) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle ApplicationDataInfluenceDataSubsToNotifyPost")
+	logger.DataRepoLog.Debugw("Handle ApplicationDataInfluenceDataSubsToNotifyPost")
 	udrSelf := udr_context.UDR_Self()
 
 	newSubscID := strconv.FormatUint(udrSelf.NewAppDataInfluDataSubscriptionID(), 10)
@@ -868,7 +869,7 @@ func HandleApplicationDataInfluenceDataSubsToNotifyPost(trInfluSub *models.Traff
 	   to the structure: {apiRoot}/application-data/influenceData/subs-to-notify/{subscID} */
 	locationHeader := fmt.Sprintf("%s/application-data/influenceData/subs-to-notify/%s",
 		udrSelf.GetIPv4GroupUri(udr_context.NUDR_DR), newSubscID)
-	logger.DataRepoLog.Infof("locationHeader:%q", locationHeader)
+	logger.DataRepoLog.Infow("Location header", "location", locationHeader)
 	headers := http.Header{}
 	headers.Set("Location", locationHeader)
 	return httpwrapper.NewResponse(status, headers, response)
@@ -884,7 +885,7 @@ func postApplicationDataInfluenceDataSubsToNotifyToDB(subscID string,
 	data[ParamSubscriptionId] = subscID
 	_, errPutOne := CommonDBClient.RestfulAPIPutOne(APPDATA_INFLUDATA_SUBSC_DB_COLLECTION_NAME, filter, data)
 	if errPutOne != nil {
-		logger.DataRepoLog.Warnln(errPutOne)
+		logger.DataRepoLog.Warnw("Post application data influence data subs to notify to DB failed", "error", errPutOne)
 	}
 	// Revert back to origin data before return
 	delete(data, ParamSubscriptionId)
@@ -892,8 +893,7 @@ func postApplicationDataInfluenceDataSubsToNotifyToDB(subscID string,
 }
 
 func HandleApplicationDataInfluenceDataSubsToNotifySubscriptionIdDelete(subscID string) *httpwrapper.Response {
-	logger.DataRepoLog.Infof(
-		"handle ApplicationDataInfluenceDataSubsToNotifySubscriptionIdDelete: subscID=%q", subscID)
+	logger.DataRepoLog.Infow("Handle ApplicationDataInfluenceDataSubsToNotifySubscriptionIdDelete", "subsc_id", subscID)
 
 	err := deleteApplicationDataIndividualInfluenceDataSubsToNotifyFromDB(subscID)
 	if err == nil {
@@ -911,7 +911,7 @@ func deleteApplicationDataIndividualInfluenceDataSubsToNotifyFromDB(subscID stri
 }
 
 func HandleApplicationDataInfluenceDataSubsToNotifySubscriptionIdGet(subscID string) *httpwrapper.Response {
-	logger.DataRepoLog.Debugf("handle ApplicationDataInfluenceDataSubsToNotifySubscriptionIdGet: subscID=%s", subscID)
+	logger.DataRepoLog.Debugw("Handle ApplicationDataInfluenceDataSubsToNotifySubscriptionIdGet", "subsc_id", subscID)
 
 	response, problemDetails := getApplicationDataIndividualInfluenceDataSubsToNotifyFromDB(subscID)
 
@@ -938,8 +938,7 @@ func getApplicationDataIndividualInfluenceDataSubsToNotifyFromDB(
 func HandleApplicationDataInfluenceDataSubsToNotifySubscriptionIdPut(
 	subscID string, trInfluSub *models.TrafficInfluSub,
 ) *httpwrapper.Response {
-	logger.DataRepoLog.Infof(
-		"handle HandleApplicationDataInfluenceDataSubsToNotifySubscriptionIdPut: subscID=%q", subscID)
+	logger.DataRepoLog.Infow("Handle HandleApplicationDataInfluenceDataSubsToNotifySubscriptionIdPut", "subsc_id", subscID)
 
 	response, status := putApplicationDataIndividualInfluenceDataSubsToNotifyToDB(subscID, trInfluSub)
 	if response != nil {
@@ -959,7 +958,7 @@ func putApplicationDataIndividualInfluenceDataSubsToNotifyToDB(subscID string,
 
 	oldData, errGetOne := CommonDBClient.RestfulAPIGetOne(APPDATA_INFLUDATA_SUBSC_DB_COLLECTION_NAME, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Put application data individual influence data subs to notify to DB failed", "error", errGetOne)
 	}
 	if oldData == nil {
 		return nil, http.StatusNotFound
@@ -969,7 +968,7 @@ func putApplicationDataIndividualInfluenceDataSubsToNotifyToDB(subscID string,
 	// Modify with new data
 	_, errPutOne := CommonDBClient.RestfulAPIPutOne(APPDATA_INFLUDATA_SUBSC_DB_COLLECTION_NAME, filter, newData)
 	if errPutOne != nil {
-		logger.DataRepoLog.Warnln(errPutOne)
+		logger.DataRepoLog.Warnw("Put application data individual influence data subs to notify to DB failed", "error", errPutOne)
 	}
 	// Roll back to origin data before return
 	delete(newData, ParamSubscriptionId)
@@ -977,7 +976,7 @@ func putApplicationDataIndividualInfluenceDataSubsToNotifyToDB(subscID string,
 }
 
 func HandleApplicationDataPfdsAppIdDelete(appID string) *httpwrapper.Response {
-	logger.DataRepoLog.Debugf("handle ApplicationDataPfdsAppIdDelete: appID=%s", appID)
+	logger.DataRepoLog.Debugw("Handle ApplicationDataPfdsAppIdDelete", "app_id", appID)
 
 	err := deleteApplicationDataIndividualPfdFromDB(appID)
 	if err == nil {
@@ -994,7 +993,7 @@ func deleteApplicationDataIndividualPfdFromDB(appID string) error {
 }
 
 func HandleApplicationDataPfdsAppIdGet(appID string) *httpwrapper.Response {
-	logger.DataRepoLog.Debugf("handle ApplicationDataPfdsAppIdGet: appID=%s", appID)
+	logger.DataRepoLog.Debugw("Handle ApplicationDataPfdsAppIdGet", "app_id", appID)
 
 	response, problemDetails := getApplicationDataIndividualPfdFromDB(appID)
 
@@ -1012,7 +1011,7 @@ func getApplicationDataIndividualPfdFromDB(appID string) (map[string]interface{}
 }
 
 func HandleApplicationDataPfdsAppIdPut(appID string, pfdDataForApp *models.PfdDataForApp) *httpwrapper.Response {
-	logger.DataRepoLog.Debugf("handle ApplicationDataPfdsAppIdPut: appID=%s", appID)
+	logger.DataRepoLog.Debugw("Handle ApplicationDataPfdsAppIdPut", "app_id", appID)
 
 	response, status := putApplicationDataIndividualPfdToDB(appID, pfdDataForApp)
 	if response != nil {
@@ -1029,7 +1028,7 @@ func putApplicationDataIndividualPfdToDB(appID string, pfdDataForApp *models.Pfd
 
 	isExisted, errPutOne := CommonDBClient.RestfulAPIPutOne(APPDATA_PFD_DB_COLLECTION_NAME, filter, data)
 	if errPutOne != nil {
-		logger.DataRepoLog.Warnln(errPutOne)
+		logger.DataRepoLog.Warnw("Put application data individual PFD to DB failed", "error", errPutOne)
 	}
 
 	if isExisted {
@@ -1039,7 +1038,7 @@ func putApplicationDataIndividualPfdToDB(appID string, pfdDataForApp *models.Pfd
 }
 
 func HandleApplicationDataPfdsGet(pfdsAppIDs []string) *httpwrapper.Response {
-	logger.DataRepoLog.Debugf("handle ApplicationDataPfdsGet: pfdsAppIDs=%#v", pfdsAppIDs)
+	logger.DataRepoLog.Debugw("Handle ApplicationDataPfdsGet", "pfds_app_ids", tossilog.Lazy(pfdsAppIDs))
 
 	// TODO: Parse appID with separator ','
 	// Ex: "app1,app2,..."
@@ -1056,7 +1055,7 @@ func getApplicationDataPfdsFromDB(pfdsAppIDs []string) (response []map[string]in
 	if len(pfdsAppIDs) == 0 {
 		matchedPfds, errGetMany = CommonDBClient.RestfulAPIGetMany(APPDATA_PFD_DB_COLLECTION_NAME, filter)
 		if errGetMany != nil {
-			logger.DataRepoLog.Warnln(errGetMany)
+			logger.DataRepoLog.Warnw("Get application data pfds from DB failed", "error", errGetMany)
 		}
 		for _, d := range matchedPfds {
 			delete(d, "_id")
@@ -1066,7 +1065,7 @@ func getApplicationDataPfdsFromDB(pfdsAppIDs []string) (response []map[string]in
 			filter := bson.M{ParamApplicationId: v}
 			data, errGetOne := CommonDBClient.RestfulAPIGetOne(APPDATA_PFD_DB_COLLECTION_NAME, filter)
 			if errGetOne != nil {
-				logger.DataRepoLog.Warnln(errGetOne)
+				logger.DataRepoLog.Warnw("Get application data pfds from DB failed", "error", errGetOne)
 			}
 			if data != nil {
 				// Delete "_id" entry which is auto-inserted by MongoDB
@@ -1079,7 +1078,7 @@ func getApplicationDataPfdsFromDB(pfdsAppIDs []string) (response []map[string]in
 }
 
 func HandlePolicyDataBdtDataBdtReferenceIdDelete(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle PolicyDataBdtDataBdtReferenceIdDelete")
+	logger.DataRepoLog.Debugw("Handle PolicyDataBdtDataBdtReferenceIdDelete")
 
 	collName := POLICYDATA_BDTDATA
 	bdtReferenceId := request.Params[ParamBdtReferenceId]
@@ -1097,13 +1096,13 @@ func PolicyDataBdtDataBdtReferenceIdDeleteProcedure(collName string, bdtReferenc
 	filter := bson.M{ParamBdtReferenceId: bdtReferenceId}
 	errDelOne := CommonDBClient.RestfulAPIDeleteOne(collName, filter)
 	if errDelOne != nil {
-		logger.DataRepoLog.Warnln(errDelOne)
+		logger.DataRepoLog.Warnw("Policy data BDT data BDT reference ID delete procedure failed", "error", errDelOne)
 	}
 	return errDelOne
 }
 
 func HandlePolicyDataBdtDataBdtReferenceIdGet(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle PolicyDataBdtDataBdtReferenceIdGet")
+	logger.DataRepoLog.Debugw("Handle PolicyDataBdtDataBdtReferenceIdGet")
 
 	collName := POLICYDATA_BDTDATA
 	bdtReferenceId := request.Params[ParamBdtReferenceId]
@@ -1129,7 +1128,7 @@ func PolicyDataBdtDataBdtReferenceIdGetProcedure(collName string, bdtReferenceId
 
 	bdtData, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Policy data BDT data BDT reference ID get procedure failed", "error", errGetOne)
 	}
 
 	if bdtData != nil {
@@ -1139,7 +1138,7 @@ func PolicyDataBdtDataBdtReferenceIdGetProcedure(collName string, bdtReferenceId
 }
 
 func HandlePolicyDataBdtDataBdtReferenceIdPut(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle PolicyDataBdtDataBdtReferenceIdPut")
+	logger.DataRepoLog.Debugw("Handle PolicyDataBdtDataBdtReferenceIdPut")
 
 	collName := POLICYDATA_BDTDATA
 	bdtReferenceId := request.Params[ParamBdtReferenceId]
@@ -1165,7 +1164,7 @@ func PolicyDataBdtDataBdtReferenceIdPutProcedure(collName string, bdtReferenceId
 
 	isExisted, errPutOne := CommonDBClient.RestfulAPIPutOne(collName, filter, putData)
 	if errPutOne != nil {
-		logger.DataRepoLog.Warnln(errPutOne)
+		logger.DataRepoLog.Warnw("Policy data BDT data BDT reference ID put procedure failed", "error", errPutOne)
 	}
 
 	if isExisted {
@@ -1175,7 +1174,7 @@ func PolicyDataBdtDataBdtReferenceIdPutProcedure(collName string, bdtReferenceId
 }
 
 func HandlePolicyDataBdtDataGet(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle PolicyDataBdtDataGet")
+	logger.DataRepoLog.Debugw("Handle PolicyDataBdtDataGet")
 
 	collName := POLICYDATA_BDTDATA
 
@@ -1188,13 +1187,13 @@ func PolicyDataBdtDataGetProcedure(collName string) (response *[]map[string]inte
 	filter := bson.M{}
 	bdtDataArray, errGetMany := CommonDBClient.RestfulAPIGetMany(collName, filter)
 	if errGetMany != nil {
-		logger.DataRepoLog.Warnln(errGetMany)
+		logger.DataRepoLog.Warnw("Policy data BDT data get procedure failed", "error", errGetMany)
 	}
 	return &bdtDataArray
 }
 
 func HandlePolicyDataPlmnsPlmnIdUePolicySetGet(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle PolicyDataPlmnsPlmnIdUePolicySetGet")
+	logger.DataRepoLog.Debugw("Handle PolicyDataPlmnsPlmnIdUePolicySetGet")
 
 	collName := "policyData.plmns.uePolicySet"
 	plmnId := request.Params["plmnId"]
@@ -1220,7 +1219,7 @@ func PolicyDataPlmnsPlmnIdUePolicySetGetProcedure(collName string,
 	filter := bson.M{"plmnId": plmnId}
 	uePolicySet, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Policy data plmns PLMN ID UE policy set get procedure failed", "error", errGetOne)
 	}
 
 	if uePolicySet != nil {
@@ -1230,7 +1229,7 @@ func PolicyDataPlmnsPlmnIdUePolicySetGetProcedure(collName string,
 }
 
 func HandlePolicyDataSponsorConnectivityDataSponsorIdGet(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle PolicyDataSponsorConnectivityDataSponsorIdGet")
+	logger.DataRepoLog.Debugw("Handle PolicyDataSponsorConnectivityDataSponsorIdGet")
 
 	collName := "policyData.sponsorConnectivityData"
 	sponsorId := request.Params["sponsorId"]
@@ -1258,7 +1257,7 @@ func PolicyDataSponsorConnectivityDataSponsorIdGetProcedure(collName string,
 
 	sponsorConnectivityData, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Policy data sponsor connectivity data sponsor ID get procedure failed", "error", errGetOne)
 	}
 
 	if sponsorConnectivityData != nil {
@@ -1268,7 +1267,7 @@ func PolicyDataSponsorConnectivityDataSponsorIdGetProcedure(collName string,
 }
 
 func HandlePolicyDataSubsToNotifyPost(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle PolicyDataSubsToNotifyPost")
+	logger.DataRepoLog.Debugw("Handle PolicyDataSubsToNotifyPost")
 
 	PolicyDataSubscription := request.Body.(models.PolicyDataSubscription)
 
@@ -1296,7 +1295,7 @@ func PolicyDataSubsToNotifyPostProcedure(PolicyDataSubscription models.PolicyDat
 }
 
 func HandlePolicyDataSubsToNotifySubsIdDelete(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle PolicyDataSubsToNotifySubsIdDelete")
+	logger.DataRepoLog.Debugw("Handle PolicyDataSubsToNotifySubsIdDelete")
 
 	subsId := request.Params["subsId"]
 
@@ -1322,7 +1321,7 @@ func PolicyDataSubsToNotifySubsIdDeleteProcedure(subsId string) (problemDetails 
 }
 
 func HandlePolicyDataSubsToNotifySubsIdPut(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle PolicyDataSubsToNotifySubsIdPut")
+	logger.DataRepoLog.Debugw("Handle PolicyDataSubsToNotifySubsIdPut")
 
 	subsId := request.Params["subsId"]
 	policyDataSubscription := request.Body.(models.PolicyDataSubscription)
@@ -1352,7 +1351,7 @@ func PolicyDataSubsToNotifySubsIdPutProcedure(subsId string,
 }
 
 func HandlePolicyDataUesUeIdAmDataGet(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle PolicyDataUesUeIdAmDataGet")
+	logger.DataRepoLog.Debugw("Handle PolicyDataUesUeIdAmDataGet")
 
 	collName := "policyData.ues.amData"
 	ueId := request.Params[ParamUeId]
@@ -1379,7 +1378,7 @@ func PolicyDataUesUeIdAmDataGetProcedure(collName string,
 
 	amPolicyData, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Policy data ues UE ID AM data get procedure failed", "error", errGetOne)
 	}
 
 	if amPolicyData != nil {
@@ -1389,7 +1388,7 @@ func PolicyDataUesUeIdAmDataGetProcedure(collName string,
 }
 
 func HandlePolicyDataUesUeIdOperatorSpecificDataGet(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle PolicyDataUesUeIdOperatorSpecificDataGet")
+	logger.DataRepoLog.Debugw("Handle PolicyDataUesUeIdOperatorSpecificDataGet")
 
 	collName := POLICYDATA_UES_OPSPECDATA
 	ueId := request.Params[ParamUeId]
@@ -1416,7 +1415,7 @@ func PolicyDataUesUeIdOperatorSpecificDataGetProcedure(collName string,
 
 	operatorSpecificDataContainerMapCover, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Policy data ues UE ID operator specific data get procedure failed", "error", errGetOne)
 	}
 
 	if operatorSpecificDataContainerMapCover != nil {
@@ -1427,7 +1426,7 @@ func PolicyDataUesUeIdOperatorSpecificDataGetProcedure(collName string,
 }
 
 func HandlePolicyDataUesUeIdOperatorSpecificDataPatch(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle PolicyDataUesUeIdOperatorSpecificDataPatch")
+	logger.DataRepoLog.Debugw("Handle PolicyDataUesUeIdOperatorSpecificDataPatch")
 
 	collName := POLICYDATA_UES_OPSPECDATA
 	ueId := request.Params[ParamUeId]
@@ -1450,7 +1449,7 @@ func PolicyDataUesUeIdOperatorSpecificDataPatchProcedure(collName string, ueId s
 
 	patchJSON, err := json.Marshal(patchItem)
 	if err != nil {
-		logger.DataRepoLog.Warnln(err)
+		logger.DataRepoLog.Warnw("Policy data ues UE ID operator specific data patch procedure failed", "error", err)
 	}
 
 	failure := CommonDBClient.RestfulAPIJSONPatchExtend(collName, filter, patchJSON,
@@ -1463,7 +1462,7 @@ func PolicyDataUesUeIdOperatorSpecificDataPatchProcedure(collName string, ueId s
 }
 
 func HandlePolicyDataUesUeIdOperatorSpecificDataPut(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle PolicyDataUesUeIdOperatorSpecificDataPut")
+	logger.DataRepoLog.Debugw("Handle PolicyDataUesUeIdOperatorSpecificDataPut")
 
 	// json.NewDecoder(c.Request.Body).Decode(&operatorSpecificDataContainerMap)
 
@@ -1491,13 +1490,13 @@ func PolicyDataUesUeIdOperatorSpecificDataPutProcedure(collName string, ueId str
 
 	_, errPutOne := CommonDBClient.RestfulAPIPutOne(collName, filter, putData)
 	if errPutOne != nil {
-		logger.DataRepoLog.Warnln(errPutOne)
+		logger.DataRepoLog.Warnw("Policy data ues UE ID operator specific data put procedure failed", "error", errPutOne)
 	}
 	return errPutOne
 }
 
 func HandlePolicyDataUesUeIdSmDataGet(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle PolicyDataUesUeIdSmDataGet")
+	logger.DataRepoLog.Debugw("Handle PolicyDataUesUeIdSmDataGet")
 
 	collName := "policyData.ues.smData"
 	ueId := request.Params[ParamUeId]
@@ -1505,13 +1504,13 @@ func HandlePolicyDataUesUeIdSmDataGet(request *httpwrapper.Request) *httpwrapper
 	sNssaiQuery := request.Query.Get("snssai")
 	err := json.Unmarshal([]byte(sNssaiQuery), &sNssai)
 	if err != nil && sNssaiQuery != "" {
-		logger.DataRepoLog.Warnln(err)
+		logger.DataRepoLog.Warnw("Policy data ues UE ID SM data get failed", "error", err)
 	}
 	if reflect.DeepEqual(sNssai, models.Snssai{}) {
 		if sst := request.Query.Get("snssai[sst]"); sst != "" {
 			sstValue, parseErr := strconv.ParseInt(sst, 10, 32)
 			if parseErr != nil {
-				logger.DataRepoLog.Warnln(parseErr)
+				logger.DataRepoLog.Warnw("Policy data ues UE ID SM data get failed", "error", parseErr)
 			} else {
 				sNssai.Sst = int32(sstValue)
 			}
@@ -1548,7 +1547,7 @@ func PolicyDataUesUeIdSmDataGetProcedure(collName string, ueId string, snssai mo
 
 	smPolicyData, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Policy data ues UE ID SM data get procedure failed", "error", errGetOne)
 	}
 	if smPolicyData != nil {
 		return SmDataGetProcedureSmPolicyDataResponse(ueId, smPolicyData)
@@ -1563,20 +1562,20 @@ func SmDataGetProcedureSmPolicyDataResponse(
 	smPolicyDataResp := models.NewSmPolicyDataWithDefaults()
 	err := json.Unmarshal(util.MapToByte(smPolicyData), smPolicyDataResp)
 	if err != nil {
-		logger.DataRepoLog.Warnln(err)
+		logger.DataRepoLog.Warnw("SM data get procedure SM policy data response failed", "error", err)
 	}
 	collName := POLICYDATA_UES_SMDATA_USAGEMONDATA
 	filter := bson.M{ParamUeId: ueId}
 	usageMonDataMapArray, errGetMany := CommonDBClient.RestfulAPIGetMany(collName, filter)
 	if errGetMany != nil {
-		logger.DataRepoLog.Warnln(errGetMany)
+		logger.DataRepoLog.Warnw("SM data get procedure SM policy data response failed", "error", errGetMany)
 	}
 
 	if !reflect.DeepEqual(usageMonDataMapArray, []map[string]interface{}{}) {
 		var usageMonDataArray []models.UsageMonData
 		err = json.Unmarshal(util.MapArrayToByte(usageMonDataMapArray), &usageMonDataArray)
 		if err != nil {
-			logger.DataRepoLog.Warnln(err)
+			logger.DataRepoLog.Warnw("SM data get procedure SM policy data response failed", "error", err)
 		}
 		umData := make(map[string]models.UsageMonData)
 		for _, element := range usageMonDataArray {
@@ -1588,7 +1587,7 @@ func SmDataGetProcedureSmPolicyDataResponse(
 }
 
 func HandlePolicyDataUesUeIdSmDataPatch(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle PolicyDataUesUeIdSmDataPatch")
+	logger.DataRepoLog.Debugw("Handle PolicyDataUesUeIdSmDataPatch")
 
 	collName := POLICYDATA_UES_SMDATA_USAGEMONDATA
 	ueId := request.Params[ParamUeId]
@@ -1619,11 +1618,11 @@ func PolicyDataUesUeIdSmDataPatchProcedure(collName string, ueId string,
 			usageMonData := models.NewUsageMonDataWithDefaults()
 			usageMonDataBsonM, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filterTmp)
 			if errGetOne != nil {
-				logger.DataRepoLog.Warnln(errGetOne)
+				logger.DataRepoLog.Warnw("Policy data ues UE ID SM data patch procedure failed", "error", errGetOne)
 			}
 			err := json.Unmarshal(util.MapToByte(usageMonDataBsonM), usageMonData)
 			if err != nil {
-				logger.DataRepoLog.Warnln(err)
+				logger.DataRepoLog.Warnw("Policy data ues UE ID SM data patch procedure failed", "error", err)
 			}
 			PreHandlePolicyDataChangeNotification(ueId, limitId, *usageMonData)
 		}
@@ -1640,25 +1639,25 @@ func SmDataPatchProcedureSuccessAll(
 	if successAll {
 		smPolicyDataBsonM, errGetOneNew := CommonDBClient.RestfulAPIGetOne(collName, filter)
 		if errGetOneNew != nil {
-			logger.DataRepoLog.Warnln(errGetOneNew)
+			logger.DataRepoLog.Warnw("SM data patch procedure success all failed", "error", errGetOneNew)
 		}
 		smPolicyData := models.NewSmPolicyDataWithDefaults()
 		err := json.Unmarshal(util.MapToByte(smPolicyDataBsonM), smPolicyData)
 		if err != nil {
-			logger.DataRepoLog.Warnln(err)
+			logger.DataRepoLog.Warnw("SM data patch procedure success all failed", "error", err)
 		}
 		collName := POLICYDATA_UES_SMDATA_USAGEMONDATA
 		filter := bson.M{ParamUeId: ueId}
 		usageMonDataMapArray, errGetMany := CommonDBClient.RestfulAPIGetMany(collName, filter)
 		if errGetMany != nil {
-			logger.DataRepoLog.Warnln(errGetMany)
+			logger.DataRepoLog.Warnw("SM data patch procedure success all failed", "error", errGetMany)
 		}
 
 		if !reflect.DeepEqual(usageMonDataMapArray, []map[string]interface{}{}) {
 			var usageMonDataArray []models.UsageMonData
 			err = json.Unmarshal(util.MapArrayToByte(usageMonDataMapArray), &usageMonDataArray)
 			if err != nil {
-				logger.DataRepoLog.Warnln(err)
+				logger.DataRepoLog.Warnw("SM data patch procedure success all failed", "error", err)
 			}
 			umData := make(map[string]models.UsageMonData)
 			for _, element := range usageMonDataArray {
@@ -1673,7 +1672,7 @@ func SmDataPatchProcedureSuccessAll(
 }
 
 func HandlePolicyDataUesUeIdSmDataUsageMonIdDelete(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle PolicyDataUesUeIdSmDataUsageMonIdDelete")
+	logger.DataRepoLog.Debugw("Handle PolicyDataUesUeIdSmDataUsageMonIdDelete")
 
 	collName := POLICYDATA_UES_SMDATA_USAGEMONDATA
 	ueId := request.Params[ParamUeId]
@@ -1692,13 +1691,13 @@ func PolicyDataUesUeIdSmDataUsageMonIdDeleteProcedure(collName string, ueId stri
 	filter := bson.M{ParamUeId: ueId, ParamUsageMonId: usageMonId}
 	errDelOne := CommonDBClient.RestfulAPIDeleteOne(collName, filter)
 	if errDelOne != nil {
-		logger.DataRepoLog.Warnln(errDelOne)
+		logger.DataRepoLog.Warnw("Policy data ues UE ID SM data usage mon ID delete procedure failed", "error", errDelOne)
 	}
 	return errDelOne
 }
 
 func HandlePolicyDataUesUeIdSmDataUsageMonIdGet(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle PolicyDataUesUeIdSmDataUsageMonIdGet")
+	logger.DataRepoLog.Debugw("Handle PolicyDataUesUeIdSmDataUsageMonIdGet")
 
 	collName := POLICYDATA_UES_SMDATA_USAGEMONDATA
 	ueId := request.Params[ParamUeId]
@@ -1721,14 +1720,14 @@ func PolicyDataUesUeIdSmDataUsageMonIdGetProcedure(collName string, usageMonId s
 
 	usageMonData, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Policy data ues UE ID SM data usage mon ID get procedure failed", "error", errGetOne)
 	}
 
 	return &usageMonData
 }
 
 func HandlePolicyDataUesUeIdSmDataUsageMonIdPut(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle PolicyDataUesUeIdSmDataUsageMonIdPut")
+	logger.DataRepoLog.Debugw("Handle PolicyDataUesUeIdSmDataUsageMonIdPut")
 
 	ueId := request.Params[ParamUeId]
 	usageMonId := request.Params[ParamUsageMonId]
@@ -1751,13 +1750,13 @@ func PolicyDataUesUeIdSmDataUsageMonIdPutProcedure(collName string, ueId string,
 
 	_, errPutOne := CommonDBClient.RestfulAPIPutOne(collName, filter, putData)
 	if errPutOne != nil {
-		logger.DataRepoLog.Warnln(errPutOne)
+		logger.DataRepoLog.Warnw("Policy data ues UE ID SM data usage mon ID put procedure failed", "error", errPutOne)
 	}
 	return &putData
 }
 
 func HandlePolicyDataUesUeIdUePolicySetGet(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle PolicyDataUesUeIdUePolicySetGet")
+	logger.DataRepoLog.Debugw("Handle PolicyDataUesUeIdUePolicySetGet")
 
 	ueId := request.Params[ParamUeId]
 	collName := POLICYDATA_UES_UEPOLICYSET
@@ -1784,7 +1783,7 @@ func PolicyDataUesUeIdUePolicySetGetProcedure(collName string, ueId string) (*ma
 
 	uePolicySet, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Policy data ues UE ID UE policy set get procedure failed", "error", errGetOne)
 	}
 
 	if uePolicySet != nil {
@@ -1794,7 +1793,7 @@ func PolicyDataUesUeIdUePolicySetGetProcedure(collName string, ueId string) (*ma
 }
 
 func HandlePolicyDataUesUeIdUePolicySetPatch(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle PolicyDataUesUeIdUePolicySetPatch")
+	logger.DataRepoLog.Debugw("Handle PolicyDataUesUeIdUePolicySetPatch")
 
 	collName := POLICYDATA_UES_UEPOLICYSET
 	ueId := request.Params[ParamUeId]
@@ -1823,11 +1822,11 @@ func PolicyDataUesUeIdUePolicySetPatchProcedure(collName string, ueId string,
 		uePolicySet := models.NewUePolicySetWithDefaults()
 		uePolicySetBsonM, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 		if errGetOne != nil {
-			logger.DataRepoLog.Warnln(errGetOne)
+			logger.DataRepoLog.Warnw("Policy data ues UE ID UE policy set patch procedure failed", "error", errGetOne)
 		}
 		err := json.Unmarshal(util.MapToByte(uePolicySetBsonM), uePolicySet)
 		if err != nil {
-			logger.DataRepoLog.Warnln(err)
+			logger.DataRepoLog.Warnw("Policy data ues UE ID UE policy set patch procedure failed", "error", err)
 		}
 		PreHandlePolicyDataChangeNotification(ueId, "", *uePolicySet)
 		return nil
@@ -1836,7 +1835,7 @@ func PolicyDataUesUeIdUePolicySetPatchProcedure(collName string, ueId string,
 }
 
 func HandlePolicyDataUesUeIdUePolicySetPut(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle PolicyDataUesUeIdUePolicySetPut")
+	logger.DataRepoLog.Debugw("Handle PolicyDataUesUeIdUePolicySetPut")
 
 	collName := POLICYDATA_UES_UEPOLICYSET
 	ueId := request.Params[ParamUeId]
@@ -1867,7 +1866,7 @@ func PolicyDataUesUeIdUePolicySetPutProcedure(collName string, ueId string,
 
 	isExisted, errPutOne := CommonDBClient.RestfulAPIPutOne(collName, filter, putData)
 	if errPutOne != nil {
-		logger.DataRepoLog.Warnln(errPutOne)
+		logger.DataRepoLog.Warnw("Policy data ues UE ID UE policy set put procedure failed", "error", errPutOne)
 	}
 	if !isExisted {
 		return putData, http.StatusCreated
@@ -1876,7 +1875,7 @@ func PolicyDataUesUeIdUePolicySetPutProcedure(collName string, ueId string,
 }
 
 func HandleCreateAMFSubscriptions(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle CreateAMFSubscriptions")
+	logger.DataRepoLog.Debugw("Handle CreateAMFSubscriptions")
 
 	ueId := request.Params[ParamUeId]
 	subsId := request.Params["subsId"]
@@ -1915,7 +1914,7 @@ func CreateAMFSubscriptionsProcedure(subsId string, ueId string,
 }
 
 func HandleRemoveAmfSubscriptionsInfo(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle RemoveAmfSubscriptionsInfo")
+	logger.DataRepoLog.Debugw("Handle RemoveAmfSubscriptionsInfo")
 
 	ueId := request.Params[ParamUeId]
 	subsId := request.Params["subsId"]
@@ -1957,7 +1956,7 @@ func RemoveAmfSubscriptionsInfoProcedure(subsId string, ueId string) *models.Pro
 }
 
 func HandleModifyAmfSubscriptionInfo(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle ModifyAmfSubscriptionInfo")
+	logger.DataRepoLog.Debugw("Handle ModifyAmfSubscriptionInfo")
 
 	patchItem := request.Body.([]models.PatchItem)
 	ueId := request.Params[ParamUeId]
@@ -1997,20 +1996,20 @@ func ModifyAmfSubscriptionInfoProcedure(ueId string, subsId string,
 	}
 	var patchJSON []byte
 	if patchJSONtemp, err := json.Marshal(patchItem); err != nil {
-		logger.DataRepoLog.Errorln(err)
+		logger.DataRepoLog.Errorw("Modify AMF subscription info procedure failed", "error", err)
 	} else {
 		patchJSON = patchJSONtemp
 	}
 	var patch jsonpatch.Patch
 	if patchtemp, err := jsonpatch.DecodePatch(patchJSON); err != nil {
-		logger.DataRepoLog.Errorln(err)
+		logger.DataRepoLog.Errorw("Modify AMF subscription info procedure failed", "error", err)
 		return utils.ProblemDetailsWithCause("Modify not allowed", http.StatusForbidden, "PatchItem attributes are invalid", utils.CauseModifyNotAllowed)
 	} else {
 		patch = patchtemp
 	}
 	original, err := json.Marshal(UESubsData.EeSubscriptionCollection[subsId].AmfSubscriptionInfos)
 	if err != nil {
-		logger.DataRepoLog.Warnln(err)
+		logger.DataRepoLog.Warnw("Modify AMF subscription info procedure failed", "error", err)
 	}
 
 	modified, err := patch.Apply(original)
@@ -2020,7 +2019,7 @@ func ModifyAmfSubscriptionInfoProcedure(ueId string, subsId string,
 	var modifiedData []models.AmfSubscriptionInfo
 	err = json.Unmarshal(modified, &modifiedData)
 	if err != nil {
-		logger.DataRepoLog.Error(err)
+		logger.DataRepoLog.Errorw("Modify AMF subscription info procedure failed", "error", err)
 	}
 
 	UESubsData.EeSubscriptionCollection[subsId].AmfSubscriptionInfos = modifiedData
@@ -2028,7 +2027,7 @@ func ModifyAmfSubscriptionInfoProcedure(ueId string, subsId string,
 }
 
 func HandleGetAmfSubscriptionInfo(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle GetAmfSubscriptionInfo")
+	logger.DataRepoLog.Debugw("Handle GetAmfSubscriptionInfo")
 
 	ueId := request.Params[ParamUeId]
 	subsId := request.Params["subsId"]
@@ -2080,7 +2079,7 @@ func GetAmfSubscriptionInfoProcedure(subsId string, ueId string) (*[]models.AmfS
 }
 
 func HandleQueryEEData(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle QueryEEData")
+	logger.DataRepoLog.Debugw("Handle QueryEEData")
 
 	ueId := request.Params[ParamUeId]
 	collName := "subscriptionData.eeProfileData"
@@ -2104,7 +2103,7 @@ func QueryEEDataProcedure(collName string, ueId string) (*map[string]interface{}
 	filter := bson.M{ParamUeId: ueId}
 	eeProfileData, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Query EE data procedure failed", "error", errGetOne)
 	}
 
 	if eeProfileData != nil {
@@ -2114,7 +2113,7 @@ func QueryEEDataProcedure(collName string, ueId string) (*map[string]interface{}
 }
 
 func HandleRemoveEeGroupSubscriptions(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle RemoveEeGroupSubscriptions")
+	logger.DataRepoLog.Debugw("Handle RemoveEeGroupSubscriptions")
 
 	ueGroupId := request.Params["ueGroupId"]
 	subsId := request.Params["subsId"]
@@ -2151,7 +2150,7 @@ func RemoveEeGroupSubscriptionsProcedure(ueGroupId string, subsId string) *model
 }
 
 func HandleUpdateEeGroupSubscriptions(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle UpdateEeGroupSubscriptions")
+	logger.DataRepoLog.Debugw("Handle UpdateEeGroupSubscriptions")
 
 	ueGroupId := request.Params["ueGroupId"]
 	subsId := request.Params["subsId"]
@@ -2191,7 +2190,7 @@ func UpdateEeGroupSubscriptionsProcedure(ueGroupId string, subsId string,
 }
 
 func HandleCreateEeGroupSubscriptions(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle CreateEeGroupSubscriptions")
+	logger.DataRepoLog.Debugw("Handle CreateEeGroupSubscriptions")
 
 	ueGroupId := request.Params["ueGroupId"]
 	EeSubscription := request.Body.(models.EeSubscription)
@@ -2230,7 +2229,7 @@ func CreateEeGroupSubscriptionsProcedure(ueGroupId string, EeSubscription models
 }
 
 func HandleQueryEeGroupSubscriptions(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle QueryEeGroupSubscriptions")
+	logger.DataRepoLog.Debugw("Handle QueryEeGroupSubscriptions")
 
 	ueGroupId := request.Params["ueGroupId"]
 
@@ -2270,7 +2269,7 @@ func QueryEeGroupSubscriptionsProcedure(ueGroupId string) ([]models.EeSubscripti
 }
 
 func HandleRemoveeeSubscriptions(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle RemoveeeSubscriptions")
+	logger.DataRepoLog.Debugw("Handle RemoveeeSubscriptions")
 
 	ueId := request.Params[ParamUeId]
 	subsId := request.Params["subsId"]
@@ -2306,7 +2305,7 @@ func RemoveeeSubscriptionsProcedure(ueId string, subsId string) *models.ProblemD
 }
 
 func HandleUpdateEesubscriptions(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle UpdateEesubscriptions")
+	logger.DataRepoLog.Debugw("Handle UpdateEesubscriptions")
 
 	ueId := request.Params[ParamUeId]
 	subsId := request.Params["subsId"]
@@ -2346,7 +2345,7 @@ func UpdateEesubscriptionsProcedure(ueId string, subsId string,
 }
 
 func HandleCreateEeSubscriptions(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle CreateEeSubscriptions")
+	logger.DataRepoLog.Debugw("Handle CreateEeSubscriptions")
 
 	ueId := request.Params[ParamUeId]
 	EeSubscription := request.Body.(models.EeSubscription)
@@ -2390,7 +2389,7 @@ func CreateEeSubscriptionsProcedure(ueId string, EeSubscription models.EeSubscri
 }
 
 func HandleQueryeesubscriptions(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle Queryeesubscriptions")
+	logger.DataRepoLog.Debugw("Handle Queryeesubscriptions")
 
 	ueId := request.Params[ParamUeId]
 
@@ -2430,7 +2429,7 @@ func QueryeesubscriptionsProcedure(ueId string) ([]models.EeSubscription, *model
 }
 
 func HandlePatchOperSpecData(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle PatchOperSpecData")
+	logger.DataRepoLog.Debugw("Handle PatchOperSpecData")
 
 	collName := "subscriptionData.operatorSpecificData"
 	ueId := request.Params[ParamUeId]
@@ -2451,12 +2450,12 @@ func PatchOperSpecDataProcedure(collName string, ueId string, patchItem []models
 
 	origValue, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Errorln(errGetOne)
+		logger.DataRepoLog.Errorw("Patch oper spec data procedure failed", "error", errGetOne)
 	}
 
 	patchJSON, err := json.Marshal(patchItem)
 	if err != nil {
-		logger.DataRepoLog.Errorln(err)
+		logger.DataRepoLog.Errorw("Patch oper spec data procedure failed", "error", err)
 	}
 
 	failure := CommonDBClient.RestfulAPIJSONPatch(collName, filter, patchJSON)
@@ -2464,7 +2463,7 @@ func PatchOperSpecDataProcedure(collName string, ueId string, patchItem []models
 	if failure == nil {
 		newValue, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 		if errGetOne != nil {
-			logger.DataRepoLog.Errorln(errGetOne)
+			logger.DataRepoLog.Errorw("Patch oper spec data procedure failed", "error", errGetOne)
 		}
 		PreHandleOnDataChangeNotify(ueId, CurrentResourceUri, patchItem, origValue, newValue)
 		return nil
@@ -2473,7 +2472,7 @@ func PatchOperSpecDataProcedure(collName string, ueId string, patchItem []models
 }
 
 func HandleQueryOperSpecData(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle QueryOperSpecData")
+	logger.DataRepoLog.Debugw("Handle QueryOperSpecData")
 
 	ueId := request.Params[ParamUeId]
 	collName := "subscriptionData.operatorSpecificData"
@@ -2498,7 +2497,7 @@ func QueryOperSpecDataProcedure(collName string, ueId string) (*map[string]inter
 
 	operatorSpecificDataContainer, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Query oper spec data procedure failed", "error", errGetOne)
 	}
 
 	// The key of the map is operator specific data element name and the value is the operator specific data of the UE.
@@ -2510,7 +2509,7 @@ func QueryOperSpecDataProcedure(collName string, ueId string) (*map[string]inter
 }
 
 func HandleGetppData(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle GetppData")
+	logger.DataRepoLog.Debugw("Handle GetppData")
 
 	collName := "subscriptionData.ppData"
 	ueId := request.Params[ParamUeId]
@@ -2535,7 +2534,7 @@ func GetppDataProcedure(collName string, ueId string) (*map[string]interface{}, 
 
 	ppData, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Getpp data procedure failed", "error", errGetOne)
 	}
 
 	if ppData != nil {
@@ -2545,7 +2544,7 @@ func GetppDataProcedure(collName string, ueId string) (*map[string]interface{}, 
 }
 
 func HandleQueryProvisionedData(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle QueryProvisionedData")
+	logger.DataRepoLog.Debugw("Handle QueryProvisionedData")
 
 	ueId := request.Params[ParamUeId]
 	servingPlmnId := request.Params[ParamServingPlmnId]
@@ -2572,13 +2571,13 @@ func QueryProvisionedDataProcedure(ueId string, servingPlmnId string) (*models.P
 		filter := bson.M{ParamUeId: ueId, ParamServingPlmnId: servingPlmnId}
 		accessAndMobilitySubscriptionData, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 		if errGetOne != nil {
-			logger.DataRepoLog.Warnln(errGetOne)
+			logger.DataRepoLog.Warnw("Query provisioned data procedure failed", "error", errGetOne)
 		}
 		if accessAndMobilitySubscriptionData != nil {
 			tmp := models.NewAccessAndMobilitySubscriptionData()
 			err := mapstructure.Decode(accessAndMobilitySubscriptionData, tmp)
 			if err != nil {
-				logger.DataRepoLog.Errorf("decode amData failed: %+v", err)
+				logger.DataRepoLog.Errorw("Decode amData failed", "error", err)
 				return nil, utils.ProblemDetailsSystemFailure(err.Error())
 			}
 			provisionedDataSets.SetAmData(*tmp)
@@ -2590,13 +2589,13 @@ func QueryProvisionedDataProcedure(ueId string, servingPlmnId string) (*models.P
 		filter := bson.M{ParamUeId: ueId, ParamServingPlmnId: servingPlmnId}
 		smfSelectionSubscriptionData, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 		if errGetOne != nil {
-			logger.DataRepoLog.Warnln(errGetOne)
+			logger.DataRepoLog.Warnw("Query provisioned data procedure failed", "error", errGetOne)
 		}
 		if smfSelectionSubscriptionData != nil {
 			tmp := models.NewSmfSelectionSubscriptionData()
 			err := mapstructure.Decode(smfSelectionSubscriptionData, tmp)
 			if err != nil {
-				logger.DataRepoLog.Errorf("decode smfSelectionSubscriptionData failed: %+v", err)
+				logger.DataRepoLog.Errorw("Decode smfSelectionSubscriptionData failed", "error", err)
 				return nil, utils.ProblemDetailsSystemFailure(err.Error())
 			}
 			provisionedDataSets.SetSmfSelData(*tmp)
@@ -2608,13 +2607,13 @@ func QueryProvisionedDataProcedure(ueId string, servingPlmnId string) (*models.P
 		filter := bson.M{ParamUeId: ueId, ParamServingPlmnId: servingPlmnId}
 		smsSubscriptionData, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 		if errGetOne != nil {
-			logger.DataRepoLog.Warnln(errGetOne)
+			logger.DataRepoLog.Warnw("Query provisioned data procedure failed", "error", errGetOne)
 		}
 		if smsSubscriptionData != nil {
 			tmp := models.NewSmsSubscriptionData()
 			err := mapstructure.Decode(smsSubscriptionData, tmp)
 			if err != nil {
-				logger.DataRepoLog.Errorf("decode smsSubscriptionData failed: %+v", err)
+				logger.DataRepoLog.Errorw("Decode smsSubscriptionData failed", "error", err)
 				return nil, utils.ProblemDetailsSystemFailure(err.Error())
 			}
 			provisionedDataSets.SetSmsSubsData(*tmp)
@@ -2626,13 +2625,13 @@ func QueryProvisionedDataProcedure(ueId string, servingPlmnId string) (*models.P
 		filter := bson.M{ParamUeId: ueId, ParamServingPlmnId: servingPlmnId}
 		sessionManagementSubscriptionDatas, errGetMany := CommonDBClient.RestfulAPIGetMany(collName, filter)
 		if errGetMany != nil {
-			logger.DataRepoLog.Warnln(errGetMany)
+			logger.DataRepoLog.Warnw("Query provisioned data procedure failed", "error", errGetMany)
 		}
 		if sessionManagementSubscriptionDatas != nil {
 			var tmp models.SmSubsData
 			err := mapstructure.Decode(sessionManagementSubscriptionDatas, &tmp)
 			if err != nil {
-				logger.DataRepoLog.Errorf("decode smData failed: %+v", err)
+				logger.DataRepoLog.Errorw("Decode smData failed", "error", err)
 				return nil, utils.ProblemDetailsSystemFailure(err.Error())
 			}
 			provisionedDataSets.SetSmData(tmp)
@@ -2644,13 +2643,13 @@ func QueryProvisionedDataProcedure(ueId string, servingPlmnId string) (*models.P
 		filter := bson.M{ParamUeId: ueId, ParamServingPlmnId: servingPlmnId}
 		traceData, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 		if errGetOne != nil {
-			logger.DataRepoLog.Warnln(errGetOne)
+			logger.DataRepoLog.Warnw("Query provisioned data procedure failed", "error", errGetOne)
 		}
 		if traceData != nil {
 			var tmp models.NullableTraceData
 			err := mapstructure.Decode(traceData, &tmp)
 			if err != nil {
-				logger.DataRepoLog.Errorf("decode traceData failed: %+v", err)
+				logger.DataRepoLog.Errorw("Decode traceData failed", "error", err)
 				return nil, utils.ProblemDetailsSystemFailure(err.Error())
 			}
 			if traceValue, ok := tmp.Get(), tmp.IsSet(); ok {
@@ -2668,13 +2667,13 @@ func QueryProvisionedDataProcedure(ueId string, servingPlmnId string) (*models.P
 		filter := bson.M{ParamUeId: ueId, ParamServingPlmnId: servingPlmnId}
 		smsManagementSubscriptionData, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 		if errGetOne != nil {
-			logger.DataRepoLog.Warnln(errGetOne)
+			logger.DataRepoLog.Warnw("Query provisioned data procedure failed", "error", errGetOne)
 		}
 		if smsManagementSubscriptionData != nil {
 			tmp := models.NewSmsManagementSubscriptionData()
 			err := mapstructure.Decode(smsManagementSubscriptionData, tmp)
 			if err != nil {
-				logger.DataRepoLog.Errorf("decode smsMngData failed: %+v", err)
+				logger.DataRepoLog.Errorw("Decode smsMngData failed", "error", err)
 				return nil, utils.ProblemDetailsSystemFailure(err.Error())
 			}
 			provisionedDataSets.SetSmsMngData(*tmp)
@@ -2688,7 +2687,7 @@ func QueryProvisionedDataProcedure(ueId string, servingPlmnId string) (*models.P
 }
 
 func HandleModifyPpData(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle ModifyPpData")
+	logger.DataRepoLog.Debugw("Handle ModifyPpData")
 
 	collName := "subscriptionData.ppData"
 	patchItem := request.Body.([]models.PatchItem)
@@ -2708,12 +2707,12 @@ func ModifyPpDataProcedure(collName string, ueId string, patchItem []models.Patc
 
 	origValue, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Modify PP data procedure failed", "error", errGetOne)
 	}
 
 	patchJSON, err := json.Marshal(patchItem)
 	if err != nil {
-		logger.DataRepoLog.Errorln(err)
+		logger.DataRepoLog.Errorw("Modify PP data procedure failed", "error", err)
 	}
 
 	failure := CommonDBClient.RestfulAPIJSONPatch(collName, filter, patchJSON)
@@ -2721,7 +2720,7 @@ func ModifyPpDataProcedure(collName string, ueId string, patchItem []models.Patc
 	if failure == nil {
 		newValue, errGetOneNew := CommonDBClient.RestfulAPIGetOne(collName, filter)
 		if errGetOneNew != nil {
-			logger.DataRepoLog.Warnln(errGetOneNew)
+			logger.DataRepoLog.Warnw("Modify PP data procedure failed", "error", errGetOneNew)
 		}
 		PreHandleOnDataChangeNotify(ueId, CurrentResourceUri, patchItem, origValue, newValue)
 		return nil
@@ -2730,7 +2729,7 @@ func ModifyPpDataProcedure(collName string, ueId string, patchItem []models.Patc
 }
 
 func HandleGetIdentityData(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle GetIdentityData")
+	logger.DataRepoLog.Debugw("Handle GetIdentityData")
 
 	ueId := request.Params[ParamUeId]
 	collName := "subscriptionData.identityData"
@@ -2755,7 +2754,7 @@ func GetIdentityDataProcedure(collName string, ueId string) (*map[string]interfa
 
 	identityData, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Get identity data procedure failed", "error", errGetOne)
 	}
 
 	if identityData != nil {
@@ -2765,7 +2764,7 @@ func GetIdentityDataProcedure(collName string, ueId string) (*map[string]interfa
 }
 
 func HandleGetOdbData(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle GetOdbData")
+	logger.DataRepoLog.Debugw("Handle GetOdbData")
 
 	ueId := request.Params[ParamUeId]
 	collName := "subscriptionData.operatorDeterminedBarringData"
@@ -2790,7 +2789,7 @@ func GetOdbDataProcedure(collName string, ueId string) (*map[string]interface{},
 
 	operatorDeterminedBarringData, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Get odb data procedure failed", "error", errGetOne)
 	}
 
 	if operatorDeterminedBarringData != nil {
@@ -2800,7 +2799,7 @@ func GetOdbDataProcedure(collName string, ueId string) (*map[string]interface{},
 }
 
 func HandleGetSharedData(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle GetSharedData")
+	logger.DataRepoLog.Debugw("Handle GetSharedData")
 
 	var sharedDataIds []string
 	if len(request.Query["shared-data-ids"]) != 0 {
@@ -2834,7 +2833,7 @@ func GetSharedDataProcedure(collName string, sharedDataIds []string) (*[]map[str
 		filter := bson.M{"sharedDataId": sharedDataId}
 		sharedData, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 		if errGetOne != nil {
-			logger.DataRepoLog.Warnln(errGetOne)
+			logger.DataRepoLog.Warnw("Get shared data procedure failed", "error", errGetOne)
 		}
 		if sharedData != nil {
 			sharedDataArray = append(sharedDataArray, sharedData)
@@ -2848,7 +2847,7 @@ func GetSharedDataProcedure(collName string, sharedDataIds []string) (*[]map[str
 }
 
 func HandleRemovesdmSubscriptions(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle RemovesdmSubscriptions")
+	logger.DataRepoLog.Debugw("Handle RemovesdmSubscriptions")
 
 	ueId := request.Params[ParamUeId]
 	subsId := request.Params["subsId"]
@@ -2883,7 +2882,7 @@ func RemovesdmSubscriptionsProcedure(ueId string, subsId string) *models.Problem
 }
 
 func HandleUpdatesdmsubscriptions(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle Updatesdmsubscriptions")
+	logger.DataRepoLog.Debugw("Handle Updatesdmsubscriptions")
 
 	ueId := request.Params[ParamUeId]
 	subsId := request.Params["subsId"]
@@ -2922,7 +2921,7 @@ func UpdatesdmsubscriptionsProcedure(ueId string, subsId string,
 }
 
 func HandleCreateSdmSubscriptions(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle CreateSdmSubscriptions")
+	logger.DataRepoLog.Debugw("Handle CreateSdmSubscriptions")
 
 	SdmSubscription := request.Body.(models.SdmSubscription)
 	collName := SUBSCDATA_CTXDATA_AMF_NON3GPPACCESS
@@ -2967,7 +2966,7 @@ func CreateSdmSubscriptionsProcedure(SdmSubscription models.SdmSubscription,
 }
 
 func HandleQuerysdmsubscriptions(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle Querysdmsubscriptions")
+	logger.DataRepoLog.Debugw("Handle Querysdmsubscriptions")
 
 	ueId := request.Params[ParamUeId]
 
@@ -3006,7 +3005,7 @@ func QuerysdmsubscriptionsProcedure(ueId string) (*[]models.SdmSubscription, *mo
 }
 
 func HandleQuerySmData(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle QuerySmData")
+	logger.DataRepoLog.Debugw("Handle QuerySmData")
 
 	collName := "subscriptionData.provisionedData.smData"
 	ueId := request.Params[ParamUeId]
@@ -3015,13 +3014,13 @@ func HandleQuerySmData(request *httpwrapper.Request) *httpwrapper.Response {
 	singleNssaiQuery := request.Query.Get("single-nssai")
 	err := json.Unmarshal([]byte(singleNssaiQuery), &singleNssai)
 	if err != nil && singleNssaiQuery != "" {
-		logger.DataRepoLog.Warnln(err)
+		logger.DataRepoLog.Warnw("Query SM data failed", "error", err)
 	}
 	if reflect.DeepEqual(singleNssai, models.Snssai{}) {
 		if sst := request.Query.Get("single-nssai[sst]"); sst != "" {
 			sstValue, parseErr := strconv.ParseInt(sst, 10, 32)
 			if parseErr != nil {
-				logger.DataRepoLog.Warnln(parseErr)
+				logger.DataRepoLog.Warnw("Query SM data failed", "error", parseErr)
 			} else {
 				singleNssai.Sst = int32(sstValue)
 			}
@@ -3054,17 +3053,17 @@ func QuerySmDataProcedure(collName string, ueId string, servingPlmnId string,
 
 	sessionManagementSubscriptionDatas, errGetMany := CommonDBClient.RestfulAPIGetMany(collName, filter)
 	if errGetMany != nil {
-		logger.DataRepoLog.Warnln(errGetMany)
+		logger.DataRepoLog.Warnw("Query SM data procedure failed", "error", errGetMany)
 	}
 
 	typedSessionManagementSubscriptionDatas := make([]models.SessionManagementSubscriptionData, 0, len(sessionManagementSubscriptionDatas))
 	rawSessionManagementSubscriptionDatas, err := json.Marshal(sessionManagementSubscriptionDatas)
 	if err != nil {
-		logger.DataRepoLog.Warnln(err)
+		logger.DataRepoLog.Warnw("Query SM data procedure failed", "error", err)
 		return nil
 	}
 	if err := json.Unmarshal(rawSessionManagementSubscriptionDatas, &typedSessionManagementSubscriptionDatas); err != nil {
-		logger.DataRepoLog.Warnln(err)
+		logger.DataRepoLog.Warnw("Query SM data procedure failed", "error", err)
 		return nil
 	}
 
@@ -3149,14 +3148,14 @@ func addDotSafeKeyExistsFilter(filter bson.M, path, key string) {
 }
 
 func HandleCreateSmfContextNon3gpp(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle CreateSmfContextNon3gpp")
+	logger.DataRepoLog.Debugw("Handle CreateSmfContextNon3gpp")
 
 	SmfRegistration := request.Body.(models.SmfRegistration)
 	collName := SUBSCDATA_CTXDATA_SMF_REGISTRATION
 	ueId := request.Params[ParamUeId]
 	pduSessionId, err := strconv.ParseInt(request.Params[ParamPduSessionId], 10, 64)
 	if err != nil {
-		logger.DataRepoLog.Warnln(err)
+		logger.DataRepoLog.Warnw("Create SMF context non3gpp failed", "error", err)
 	}
 
 	response, status := CreateSmfContextNon3gppProcedure(SmfRegistration, collName, ueId, pduSessionId)
@@ -3185,7 +3184,7 @@ func CreateSmfContextNon3gppProcedure(SmfRegistration models.SmfRegistration,
 	filter := bson.M{ParamUeId: ueId, ParamPduSessionId: int32(pduSessionIdInt)}
 	isExisted, errPutOne := CommonDBClient.RestfulAPIPutOne(collName, filter, putData)
 	if errPutOne != nil {
-		logger.DataRepoLog.Warnln(errPutOne)
+		logger.DataRepoLog.Warnw("Create SMF context non3gpp procedure failed", "error", errPutOne)
 	}
 
 	if !isExisted {
@@ -3195,7 +3194,7 @@ func CreateSmfContextNon3gppProcedure(SmfRegistration models.SmfRegistration,
 }
 
 func HandleDeleteSmfContext(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle DeleteSmfContext")
+	logger.DataRepoLog.Debugw("Handle DeleteSmfContext")
 
 	collName := SUBSCDATA_CTXDATA_SMF_REGISTRATION
 	ueId := request.Params[ParamUeId]
@@ -3209,18 +3208,18 @@ func HandleDeleteSmfContext(request *httpwrapper.Request) *httpwrapper.Response 
 func DeleteSmfContextProcedure(collName string, ueId string, pduSessionId string) {
 	pduSessionIdInt, err := strconv.ParseInt(pduSessionId, 10, 32)
 	if err != nil {
-		logger.DataRepoLog.Error(err)
+		logger.DataRepoLog.Errorw("Delete SMF context procedure failed", "error", err)
 	}
 	filter := bson.M{ParamUeId: ueId, ParamPduSessionId: int32(pduSessionIdInt)}
 
 	errDelOne := CommonDBClient.RestfulAPIDeleteOne(collName, filter)
 	if errDelOne != nil {
-		logger.DataRepoLog.Warnln(errDelOne)
+		logger.DataRepoLog.Warnw("Delete SMF context procedure failed", "error", errDelOne)
 	}
 }
 
 func HandleQuerySmfRegistration(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle QuerySmfRegistration")
+	logger.DataRepoLog.Debugw("Handle QuerySmfRegistration")
 
 	ueId := request.Params[ParamUeId]
 	pduSessionId := request.Params[ParamPduSessionId]
@@ -3245,14 +3244,14 @@ func QuerySmfRegistrationProcedure(collName string, ueId string,
 ) (*map[string]interface{}, *models.ProblemDetails) {
 	pduSessionIdInt, err := strconv.ParseInt(pduSessionId, 10, 32)
 	if err != nil {
-		logger.DataRepoLog.Error(err)
+		logger.DataRepoLog.Errorw("Query SMF registration procedure failed", "error", err)
 	}
 
 	filter := bson.M{ParamUeId: ueId, ParamPduSessionId: int32(pduSessionIdInt)}
 
 	smfRegistration, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Query SMF registration procedure failed", "error", errGetOne)
 	}
 
 	if smfRegistration != nil {
@@ -3262,7 +3261,7 @@ func QuerySmfRegistrationProcedure(collName string, ueId string,
 }
 
 func HandleQuerySmfRegList(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle QuerySmfRegList")
+	logger.DataRepoLog.Debugw("Handle QuerySmfRegList")
 
 	collName := SUBSCDATA_CTXDATA_SMF_REGISTRATION
 	ueId := request.Params[ParamUeId]
@@ -3279,7 +3278,7 @@ func QuerySmfRegListProcedure(collName string, ueId string) *[]map[string]interf
 	filter := bson.M{ParamUeId: ueId}
 	smfRegList, errGetMany := CommonDBClient.RestfulAPIGetMany(collName, filter)
 	if errGetMany != nil {
-		logger.DataRepoLog.Warnln(errGetMany)
+		logger.DataRepoLog.Warnw("Query SMF reg list procedure failed", "error", errGetMany)
 	}
 
 	if smfRegList != nil {
@@ -3290,7 +3289,7 @@ func QuerySmfRegListProcedure(collName string, ueId string) *[]map[string]interf
 }
 
 func HandleQuerySmfSelectData(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle QuerySmfSelectData")
+	logger.DataRepoLog.Debugw("Handle QuerySmfSelectData")
 
 	collName := CollSmfSelectionSubscriptionData
 	ueId := request.Params[ParamUeId]
@@ -3311,7 +3310,7 @@ func QuerySmfSelectDataProcedure(collName string, ueId string,
 	filter := bson.M{ParamUeId: ueId, ParamServingPlmnId: servingPlmnId}
 	smfSelectionSubscriptionData, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Query SMF select data procedure failed", "error", errGetOne)
 	}
 
 	if smfSelectionSubscriptionData != nil {
@@ -3321,7 +3320,7 @@ func QuerySmfSelectDataProcedure(collName string, ueId string,
 }
 
 func HandleCreateSmsfContext3gpp(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle CreateSmsfContext3gpp")
+	logger.DataRepoLog.Debugw("Handle CreateSmsfContext3gpp")
 
 	SmsfRegistration := request.Body.(models.SmsfRegistration)
 	collName := SUBSCDATA_CTXDATA_SMSF_3GPPACCESS
@@ -3339,12 +3338,12 @@ func CreateSmsfContext3gppProcedure(collName string, ueId string, SmsfRegistrati
 
 	_, errPutOne := CommonDBClient.RestfulAPIPutOne(collName, filter, putData)
 	if errPutOne != nil {
-		logger.DataRepoLog.Warnln(errPutOne)
+		logger.DataRepoLog.Warnw("Create SMSF context3gpp procedure failed", "error", errPutOne)
 	}
 }
 
 func HandleDeleteSmsfContext3gpp(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle DeleteSmsfContext3gpp")
+	logger.DataRepoLog.Debugw("Handle DeleteSmsfContext3gpp")
 
 	collName := SUBSCDATA_CTXDATA_SMSF_3GPPACCESS
 	ueId := request.Params[ParamUeId]
@@ -3358,12 +3357,12 @@ func DeleteSmsfContext3gppProcedure(collName string, ueId string) {
 	filter := bson.M{ParamUeId: ueId}
 	errDelOne := CommonDBClient.RestfulAPIDeleteOne(collName, filter)
 	if errDelOne != nil {
-		logger.DataRepoLog.Warnln(errDelOne)
+		logger.DataRepoLog.Warnw("Delete SMSF context3gpp procedure failed", "error", errDelOne)
 	}
 }
 
 func HandleQuerySmsfContext3gpp(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle QuerySmsfContext3gpp")
+	logger.DataRepoLog.Debugw("Handle QuerySmsfContext3gpp")
 
 	collName := SUBSCDATA_CTXDATA_SMSF_3GPPACCESS
 	ueId := request.Params[ParamUeId]
@@ -3387,7 +3386,7 @@ func QuerySmsfContext3gppProcedure(collName string, ueId string) (*map[string]in
 
 	smsfRegistration, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Query SMSF context3gpp procedure failed", "error", errGetOne)
 	}
 
 	if smsfRegistration != nil {
@@ -3397,7 +3396,7 @@ func QuerySmsfContext3gppProcedure(collName string, ueId string) (*map[string]in
 }
 
 func HandleCreateSmsfContextNon3gpp(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle CreateSmsfContextNon3gpp")
+	logger.DataRepoLog.Debugw("Handle CreateSmsfContextNon3gpp")
 
 	SmsfRegistration := request.Body.(models.SmsfRegistration)
 	collName := SUBSCDATA_CTXDATA_SMSF_NON3GPPACCESS
@@ -3415,12 +3414,12 @@ func CreateSmsfContextNon3gppProcedure(SmsfRegistration models.SmsfRegistration,
 
 	_, errPutOne := CommonDBClient.RestfulAPIPutOne(collName, filter, putData)
 	if errPutOne != nil {
-		logger.DataRepoLog.Warnln(errPutOne)
+		logger.DataRepoLog.Warnw("Create SMSF context non3gpp procedure failed", "error", errPutOne)
 	}
 }
 
 func HandleDeleteSmsfContextNon3gpp(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle DeleteSmsfContextNon3gpp")
+	logger.DataRepoLog.Debugw("Handle DeleteSmsfContextNon3gpp")
 
 	collName := SUBSCDATA_CTXDATA_SMSF_NON3GPPACCESS
 	ueId := request.Params[ParamUeId]
@@ -3434,12 +3433,12 @@ func DeleteSmsfContextNon3gppProcedure(collName string, ueId string) {
 	filter := bson.M{ParamUeId: ueId}
 	errDelOne := CommonDBClient.RestfulAPIDeleteOne(collName, filter)
 	if errDelOne != nil {
-		logger.DataRepoLog.Warnln(errDelOne)
+		logger.DataRepoLog.Warnw("Delete SMSF context non3gpp procedure failed", "error", errDelOne)
 	}
 }
 
 func HandleQuerySmsfContextNon3gpp(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle QuerySmsfContextNon3gpp")
+	logger.DataRepoLog.Debugw("Handle QuerySmsfContextNon3gpp")
 
 	ueId := request.Params[ParamUeId]
 	collName := SUBSCDATA_CTXDATA_SMSF_NON3GPPACCESS
@@ -3463,7 +3462,7 @@ func QuerySmsfContextNon3gppProcedure(collName string, ueId string) (*map[string
 
 	smsfRegistration, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Query SMSF context non3gpp procedure failed", "error", errGetOne)
 	}
 
 	if smsfRegistration != nil {
@@ -3473,7 +3472,7 @@ func QuerySmsfContextNon3gppProcedure(collName string, ueId string) (*map[string
 }
 
 func HandleQuerySmsMngData(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle QuerySmsMngData")
+	logger.DataRepoLog.Debugw("Handle QuerySmsMngData")
 
 	collName := CollSmsMngData
 	ueId := request.Params[ParamUeId]
@@ -3499,7 +3498,7 @@ func QuerySmsMngDataProcedure(collName string, ueId string,
 	filter := bson.M{ParamUeId: ueId, ParamServingPlmnId: servingPlmnId}
 	smsManagementSubscriptionData, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Query SMS mng data procedure failed", "error", errGetOne)
 	}
 
 	if smsManagementSubscriptionData != nil {
@@ -3509,7 +3508,7 @@ func QuerySmsMngDataProcedure(collName string, ueId string,
 }
 
 func HandleQuerySmsData(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle QuerySmsData")
+	logger.DataRepoLog.Debugw("Handle QuerySmsData")
 
 	ueId := request.Params[ParamUeId]
 	servingPlmnId := request.Params[ParamServingPlmnId]
@@ -3537,7 +3536,7 @@ func QuerySmsDataProcedure(collName string, ueId string,
 
 	smsSubscriptionData, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Query SMS data procedure failed", "error", errGetOne)
 	}
 
 	if smsSubscriptionData != nil {
@@ -3547,7 +3546,7 @@ func QuerySmsDataProcedure(collName string, ueId string,
 }
 
 func HandlePostSubscriptionDataSubscriptions(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle PostSubscriptionDataSubscriptions")
+	logger.DataRepoLog.Debugw("Handle PostSubscriptionDataSubscriptions")
 
 	SubscriptionDataSubscriptions := request.Body.(models.SubscriptionDataSubscriptions)
 
@@ -3577,7 +3576,7 @@ func PostSubscriptionDataSubscriptionsProcedure(
 }
 
 func HandleRemovesubscriptionDataSubscriptions(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle RemovesubscriptionDataSubscriptions")
+	logger.DataRepoLog.Debugw("Handle RemovesubscriptionDataSubscriptions")
 
 	subsId := request.Params["subsId"]
 
@@ -3603,7 +3602,7 @@ func RemovesubscriptionDataSubscriptionsProcedure(subsId string) *models.Problem
 }
 
 func HandleQueryTraceData(request *httpwrapper.Request) *httpwrapper.Response {
-	logger.DataRepoLog.Debugln("handle QueryTraceData")
+	logger.DataRepoLog.Debugw("Handle QueryTraceData")
 
 	collName := CollTraceData
 	ueId := request.Params[ParamUeId]
@@ -3631,7 +3630,7 @@ func QueryTraceDataProcedure(collName string, ueId string,
 
 	traceData, errGetOne := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGetOne != nil {
-		logger.DataRepoLog.Warnln(errGetOne)
+		logger.DataRepoLog.Warnw("Query trace data procedure failed", "error", errGetOne)
 	}
 
 	if traceData != nil {

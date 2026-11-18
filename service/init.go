@@ -15,10 +15,10 @@ import (
 	"sync"
 	"syscall"
 
-	openapiLogger "github.com/Shiva-Marshall/Tossi-libs/openapi/logger"
-	"github.com/Shiva-Marshall/Tossi-libs/openapi/models"
-	"github.com/Shiva-Marshall/Tossi-libs/util/http2_util"
-	utilLogger "github.com/Shiva-Marshall/Tossi-libs/util/logger"
+	openapiLogger "github.com/TOSSI-Foundation/Tossi-libs/openapi/logger"
+	"github.com/TOSSI-Foundation/Tossi-libs/openapi/models"
+	"github.com/TOSSI-Foundation/Tossi-libs/util/http2_util"
+	utilLogger "github.com/TOSSI-Foundation/Tossi-libs/util/logger"
 	udrContext "github.com/omec-project/udr/context"
 	"github.com/omec-project/udr/datarepository"
 	"github.com/omec-project/udr/factory"
@@ -61,7 +61,7 @@ func (udr *UDR) Initialize(c *cli.Command) error {
 
 	absPath, err := filepath.Abs(config.cfg)
 	if err != nil {
-		logger.CfgLog.Errorln(err)
+		logger.CfgLog.Errorw("Initialize failed", "error", err)
 		return err
 	}
 
@@ -82,7 +82,7 @@ func (udr *UDR) Initialize(c *cli.Command) error {
 func (udr *UDR) setLogLevel() {
 	cfgLogger := factory.UdrConfig.Logger
 	if cfgLogger == nil {
-		logger.InitLog.Warnln("UDR config without log level setting")
+		logger.InitLog.Warnw("No log level in the configuration: using the default")
 		return
 	}
 
@@ -95,7 +95,7 @@ func (udr *UDR) Start() {
 	// get config file info
 	config := factory.UdrConfig
 	mongodb := config.Configuration.Mongodb
-	logger.InitLog.Infof("udr config info: Version[%s] Description[%s]", config.Info.Version, config.Info.Description)
+	logger.InitLog.Infow("Configuration loaded", "version", config.Info.Version, "description", config.Info.Description)
 
 	// Connect to MongoDB
 	producer.ConnectMongo(mongodb.Url, mongodb.Name, mongodb.AuthUrl, mongodb.AuthKeysDbName)
@@ -106,10 +106,10 @@ func (udr *UDR) Start() {
 	// reports. Exit instead, and let the deployment restart the UDR once
 	// MongoDB accepts the writes.
 	if err := producer.EnsureIndexes(); err != nil {
-		logger.InitLog.Fatalf("could not ensure the UDR indexes: %v", err)
+		logger.InitLog.Fatalw("Could not ensure the UDR indexes", "error", err)
 	}
 
-	logger.InitLog.Infoln("server started")
+	logger.InitLog.Infow("Starting the NF services")
 
 	router := utilLogger.NewGinWithZap(logger.GinLog)
 
@@ -128,6 +128,10 @@ func (udr *UDR) Start() {
 		defer wg.Done()
 		polling.StartPollingService(ctx, factory.UdrConfig.Configuration.WebuiUri, plmnConfigChan)
 	}()
+	if factory.UdrConfig.Configuration.EnableNfLoadReport {
+		cpus := nfregistration.EnableLoadReport(factory.UdrConfig.Configuration.NfLoadCpus)
+		logger.InitLog.Infow("NF load is reported in the NRF heartbeat, as a percentage of the CPUs", "cpus", cpus)
+	}
 	go func() {
 		defer wg.Done()
 		nfregistration.StartNfRegistrationService(ctx, plmnConfigChan)
@@ -146,12 +150,12 @@ func (udr *UDR) Start() {
 	sslLog := filepath.Dir(factory.UdrConfig.CfgLocation) + "/sslkey.log"
 	server, err := http2_util.NewServer(addr, sslLog, router)
 	if server == nil {
-		logger.InitLog.Errorf("initialize HTTP server failed: %+v", err)
+		logger.InitLog.Errorw("Initialize HTTP server failed", "error", err)
 		return
 	}
 
 	if err != nil {
-		logger.InitLog.Warnf("initialize HTTP server: %+v", err)
+		logger.InitLog.Warnw("SBI server could not be set up", "error", err)
 	}
 
 	serverScheme := factory.UdrConfig.Configuration.Sbi.Scheme
@@ -161,19 +165,19 @@ func (udr *UDR) Start() {
 	case "https":
 		err = server.ListenAndServeTLS(self.PEM, self.Key)
 	default:
-		logger.InitLog.Fatalf("HTTP server setup failed: invalid server scheme %+v", serverScheme)
+		logger.InitLog.Fatalw("HTTP server setup failed: invalid server scheme", "server_scheme", utilLogger.Text(serverScheme))
 		return
 	}
 
 	if err != nil {
-		logger.InitLog.Fatalf("http server setup failed: %+v", err)
+		logger.InitLog.Fatalw("Http server setup failed", "error", err)
 	}
 }
 
 func (udr *UDR) Terminate(cancelServices context.CancelFunc, wg *sync.WaitGroup) {
-	logger.InitLog.Infoln("terminating UDR")
+	logger.InitLog.Infow("TossiCore UDR stopping")
 	cancelServices()
 	nfregistration.DeregisterNF()
 	wg.Wait()
-	logger.InitLog.Infoln("UDR terminated")
+	logger.InitLog.Infow("TossiCore UDR stopped")
 }

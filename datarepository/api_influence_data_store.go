@@ -24,7 +24,7 @@ import (
 // Get /application-data/influenceData
 // Retrieve applicable Influence Data
 func HTTPReadInfluenceData(c *gin.Context) {
-	logger.DataRepoLog.Debugln("Handle Get /application-data/influenceData")
+	logger.DataRepoLog.Debugw("Handle Get /application-data/influenceData")
 
 	// The producer selects on influence-Ids / dnns / snssais /
 	// internal-Group-Ids / supis and rejects the request if none are present.

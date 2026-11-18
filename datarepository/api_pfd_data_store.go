@@ -24,7 +24,7 @@ import (
 // Get /application-data/pfds
 // Retrieve PFDs for all or one specific application identifier(s)
 func HTTPReadPFDData(c *gin.Context) {
-	logger.DataRepoLog.Debugln("Handle Get /application-data/pfds")
+	logger.DataRepoLog.Debugw("Handle Get /application-data/pfds")
 
 	// 3GPP TS 29.504 names this "appId"; accept the spellings emitted by
 	// existing free5GC-based NEF clients too.

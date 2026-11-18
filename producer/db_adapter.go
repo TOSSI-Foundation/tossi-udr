@@ -11,7 +11,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/Shiva-Marshall/Tossi-libs/util/mongoapi"
+	"github.com/TOSSI-Foundation/Tossi-libs/util/mongoapi"
 	"github.com/omec-project/udr/logger"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
@@ -72,12 +72,12 @@ ConnectMongo:
 		case <-ticker.C:
 			continue
 		case <-timer:
-			logger.DataRepoLog.Errorln("Timed out while connecting to MongoDB in 3 minutes.")
+			logger.DataRepoLog.Errorw("Timed out while connecting to MongoDB in 3 minutes")
 			return
 		}
 	}
 
-	logger.DataRepoLog.Infoln("Connected to MongoDB.")
+	logger.DataRepoLog.Infow("Database connected")
 }
 
 const (
@@ -194,7 +194,7 @@ func EnsureIndexes() error {
 		if err := ensureIndexWithRetry(ctx, CommonDBClient, collName, spec); err != nil {
 			return err
 		}
-		logger.DataRepoLog.Infof("index %q is present on collection %q", spec.Name, collName)
+		logger.DataRepoLog.Infow("Database index present", "index", spec.Name, "collection", collName)
 	}
 	return nil
 }
@@ -225,8 +225,7 @@ func ensureIndexWithRetry(ctx context.Context, client DBInterface, collName stri
 			return fmt.Errorf("could not ensure index %q on collection %q after %d attempts: %w (last error: %v)",
 				spec.Name, collName, attempt, ctxErr, err)
 		}
-		logger.DataRepoLog.Warnf("attempt %d to ensure index %q on collection %q failed, retrying in %s: %v",
-			attempt, spec.Name, collName, backoff, err)
+		logger.DataRepoLog.Warnw("Database index not ready yet: retrying", "attempt", attempt, "index", spec.Name, "collection", collName, "retry_in", backoff, "error", err)
 		select {
 		case <-ctx.Done():
 			return fmt.Errorf("could not ensure index %q on collection %q after %d attempts: %w (last error: %v)",

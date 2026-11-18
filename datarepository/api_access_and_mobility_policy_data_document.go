@@ -18,9 +18,9 @@ package datarepository
 import (
 	"net/http"
 
-	"github.com/Shiva-Marshall/Tossi-libs/openapi"
-	"github.com/Shiva-Marshall/Tossi-libs/openapi/utils"
-	"github.com/Shiva-Marshall/Tossi-libs/util/httpwrapper"
+	"github.com/TOSSI-Foundation/Tossi-libs/openapi"
+	"github.com/TOSSI-Foundation/Tossi-libs/openapi/utils"
+	"github.com/TOSSI-Foundation/Tossi-libs/util/httpwrapper"
 	"github.com/gin-gonic/gin"
 	"github.com/omec-project/udr/logger"
 	"github.com/omec-project/udr/producer"
@@ -29,7 +29,7 @@ import (
 // Get /policy-data/ues/:ueId/am-data
 // Retrieves the access and mobility policy data for a subscriber
 func HTTPReadAccessAndMobilityPolicyData(c *gin.Context) {
-	logger.DataRepoLog.Debugln("Handle Get /policy-data/ues/:ueId/am-data")
+	logger.DataRepoLog.Debugw("Handle Get /policy-data/ues/:ueId/am-data")
 	req := httpwrapper.NewRequest(c.Request, nil)
 	req.Params["ueId"] = c.Params.ByName("ueId")
 
@@ -37,7 +37,7 @@ func HTTPReadAccessAndMobilityPolicyData(c *gin.Context) {
 
 	responseBody, err := openapi.SetBody(rsp.Body, contentTypeJSON)
 	if err != nil {
-		logger.DataRepoLog.Errorln(err)
+		logger.DataRepoLog.Errorw("Read access and mobility policy data failed", "error", err)
 		problemDetails := utils.ProblemDetailsSystemFailure(err.Error())
 		c.JSON(http.StatusInternalServerError, problemDetails)
 	} else {

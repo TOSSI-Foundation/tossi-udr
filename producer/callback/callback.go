@@ -12,7 +12,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/Shiva-Marshall/Tossi-libs/openapi/models"
+	"github.com/TOSSI-Foundation/Tossi-libs/openapi/models"
 	udr_context "github.com/omec-project/udr/context"
 	"github.com/omec-project/udr/logger"
 )
@@ -22,7 +22,7 @@ const callbackRequestTimeout = 5 * time.Second
 func closeCallbackResponseBody(httpResponse *http.Response) {
 	if httpResponse != nil && httpResponse.Body != nil {
 		if err := httpResponse.Body.Close(); err != nil {
-			logger.HttpLog.Errorf("callback response body close failed: %v", err)
+			logger.HttpLog.Errorw("Callback response body close failed", "error", err)
 		}
 	}
 }
@@ -56,9 +56,9 @@ func SendOnDataChangeNotify(ueId string, notifyItems []models.NotifyItem) {
 			cancel()
 			if err != nil {
 				if httpResponse == nil {
-					logger.HttpLog.Errorln(err.Error())
+					logger.HttpLog.Errorw("Send on data change notify failed", "error", err)
 				} else if err.Error() != httpResponse.Status {
-					logger.HttpLog.Errorln(err.Error())
+					logger.HttpLog.Errorw("Send on data change notify failed", "error", err)
 				}
 			}
 			closeCallbackResponseBody(httpResponse)
@@ -75,9 +75,9 @@ func SendPolicyDataChangeNotification(policyDataChangeNotification []models.Poli
 		cancel()
 		if err != nil {
 			if httpResponse == nil {
-				logger.HttpLog.Errorln(err.Error())
+				logger.HttpLog.Errorw("Send policy data change notification failed", "error", err)
 			} else if err.Error() != httpResponse.Status {
-				logger.HttpLog.Errorln(err.Error())
+				logger.HttpLog.Errorw("Send policy data change notification failed", "error", err)
 			}
 		}
 		closeCallbackResponseBody(httpResponse)
