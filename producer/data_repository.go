@@ -19,10 +19,10 @@ import (
 	"github.com/TOSSI-Foundation/Tossi-libs/util/httpwrapper"
 	jsonpatch "github.com/evanphx/json-patch/v5"
 	"github.com/go-viper/mapstructure/v2"
-	udr_context "github.com/omec-project/udr/context"
-	"github.com/omec-project/udr/logger"
-	stats "github.com/omec-project/udr/metrics"
-	"github.com/omec-project/udr/util"
+	udr_context "github.com/TOSSI-Foundation/tossi-udr/context"
+	"github.com/TOSSI-Foundation/tossi-udr/logger"
+	stats "github.com/TOSSI-Foundation/tossi-udr/metrics"
+	"github.com/TOSSI-Foundation/tossi-udr/util"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 

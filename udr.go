@@ -10,8 +10,8 @@ import (
 	"os"
 
 	tossilog "github.com/TOSSI-Foundation/Tossi-libs/util/logger"
-	"github.com/omec-project/udr/logger"
-	"github.com/omec-project/udr/service"
+	"github.com/TOSSI-Foundation/tossi-udr/logger"
+	"github.com/TOSSI-Foundation/tossi-udr/service"
 	"github.com/urfave/cli/v3"
 )
 

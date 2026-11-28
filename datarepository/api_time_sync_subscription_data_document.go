@@ -18,7 +18,7 @@ package datarepository
 import (
 	tossilog "github.com/TOSSI-Foundation/Tossi-libs/util/logger"
 	"github.com/gin-gonic/gin"
-	"github.com/omec-project/udr/logger"
+	"github.com/TOSSI-Foundation/tossi-udr/logger"
 )
 
 // Get /subscription-data/:ueId/time-sync-data

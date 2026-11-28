@@ -7,7 +7,7 @@ package producer
 
 import (
 	"github.com/TOSSI-Foundation/Tossi-libs/openapi/models"
-	"github.com/omec-project/udr/producer/callback"
+	"github.com/TOSSI-Foundation/tossi-udr/producer/callback"
 )
 
 func PreHandleOnDataChangeNotify(ueId string, resourceId string, patchItems []models.PatchItem,

@@ -13,7 +13,7 @@ import (
 
 	"github.com/TOSSI-Foundation/Tossi-libs/openapi/models"
 	"github.com/gin-gonic/gin"
-	udrContext "github.com/omec-project/udr/context"
+	udrContext "github.com/TOSSI-Foundation/tossi-udr/context"
 )
 
 func resetUDRContextForHandlerTests() {
