@@ -17,8 +17,8 @@ package datarepository
 
 import (
 	"github.com/gin-gonic/gin"
-	"github.com/omec-project/udr/logger"
-	"github.com/omec-project/udr/producer"
+	"github.com/TOSSI-Foundation/tossi-udr/logger"
+	"github.com/TOSSI-Foundation/tossi-udr/producer"
 )
 
 // Get /application-data/influenceData

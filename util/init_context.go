@@ -11,9 +11,9 @@ import (
 
 	"github.com/TOSSI-Foundation/Tossi-libs/openapi/models"
 	"github.com/google/uuid"
-	"github.com/omec-project/udr/context"
-	"github.com/omec-project/udr/factory"
-	"github.com/omec-project/udr/logger"
+	"github.com/TOSSI-Foundation/tossi-udr/context"
+	"github.com/TOSSI-Foundation/tossi-udr/factory"
+	"github.com/TOSSI-Foundation/tossi-udr/logger"
 )
 
 func InitUdrContext(context *context.UDRContext) {

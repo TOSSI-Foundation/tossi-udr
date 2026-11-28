@@ -13,8 +13,8 @@ import (
 	"time"
 
 	"github.com/TOSSI-Foundation/Tossi-libs/openapi/models"
-	udr_context "github.com/omec-project/udr/context"
-	"github.com/omec-project/udr/logger"
+	udr_context "github.com/TOSSI-Foundation/tossi-udr/context"
+	"github.com/TOSSI-Foundation/tossi-udr/logger"
 )
 
 const callbackRequestTimeout = 5 * time.Second

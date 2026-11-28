@@ -24,8 +24,8 @@ import (
 	"github.com/TOSSI-Foundation/Tossi-libs/openapi/utils"
 	"github.com/TOSSI-Foundation/Tossi-libs/util/httpwrapper"
 	"github.com/gin-gonic/gin"
-	"github.com/omec-project/udr/logger"
-	"github.com/omec-project/udr/producer"
+	"github.com/TOSSI-Foundation/tossi-udr/logger"
+	"github.com/TOSSI-Foundation/tossi-udr/producer"
 )
 
 // Get /subscription-data/group-data/:ueGroupId/ee-subscriptions/:subsId/amf-subscriptions

@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/TOSSI-Foundation/Tossi-libs/openapi/models"
-	"github.com/omec-project/udr/consumer"
+	"github.com/TOSSI-Foundation/tossi-udr/consumer"
 )
 
 // nfStatusPath is the heart-beat patch path the NF always sends.
