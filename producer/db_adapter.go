@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/TOSSI-Foundation/Tossi-libs/util/mongoapi"
-	"github.com/omec-project/udr/logger"
+	"github.com/TOSSI-Foundation/tossi-udr/logger"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 

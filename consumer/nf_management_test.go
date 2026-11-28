@@ -10,8 +10,8 @@ import (
 	"testing"
 
 	"github.com/TOSSI-Foundation/Tossi-libs/openapi/models"
-	udrContext "github.com/omec-project/udr/context"
-	"github.com/omec-project/udr/factory"
+	udrContext "github.com/TOSSI-Foundation/tossi-udr/context"
+	"github.com/TOSSI-Foundation/tossi-udr/factory"
 )
 
 func Test_getNfProfile_sets_subscription_udr_info(t *testing.T) {

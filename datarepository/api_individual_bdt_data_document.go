@@ -20,8 +20,8 @@ import (
 	"github.com/TOSSI-Foundation/Tossi-libs/util/httpwrapper"
 	tossilog "github.com/TOSSI-Foundation/Tossi-libs/util/logger"
 	"github.com/gin-gonic/gin"
-	"github.com/omec-project/udr/logger"
-	"github.com/omec-project/udr/producer"
+	"github.com/TOSSI-Foundation/tossi-udr/logger"
+	"github.com/TOSSI-Foundation/tossi-udr/producer"
 )
 
 // bdtDataRequest builds a producer request carrying the bdtReferenceId path

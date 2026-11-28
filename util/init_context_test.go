@@ -9,8 +9,8 @@ import (
 
 	"github.com/TOSSI-Foundation/Tossi-libs/openapi/models"
 	"github.com/google/uuid"
-	"github.com/omec-project/udr/context"
-	"github.com/omec-project/udr/factory"
+	"github.com/TOSSI-Foundation/tossi-udr/context"
+	"github.com/TOSSI-Foundation/tossi-udr/factory"
 )
 
 const (

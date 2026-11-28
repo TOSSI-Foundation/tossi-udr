@@ -17,7 +17,7 @@ import (
 	"time"
 
 	"github.com/TOSSI-Foundation/Tossi-libs/openapi/models"
-	"github.com/omec-project/udr/logger"
+	"github.com/TOSSI-Foundation/tossi-udr/logger"
 )
 
 const (

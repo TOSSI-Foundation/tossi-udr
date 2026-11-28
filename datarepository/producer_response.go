@@ -10,7 +10,7 @@ import (
 	"github.com/TOSSI-Foundation/Tossi-libs/openapi/utils"
 	"github.com/TOSSI-Foundation/Tossi-libs/util/httpwrapper"
 	"github.com/gin-gonic/gin"
-	"github.com/omec-project/udr/logger"
+	"github.com/TOSSI-Foundation/tossi-udr/logger"
 )
 
 // writeProducerResponse serialises a producer response for handlers wired up by
@@ -53,7 +53,7 @@ func bindProducerJSON(c *gin.Context, out any) bool {
 }
 
 // appDataQueryIDs collects a repeated query parameter, accepting the 3GPP name
-// first and then the spellings used by existing free5GC-based clients.
+// first and then the spellings used by other existing clients.
 func appDataQueryIDs(c *gin.Context, names ...string) []string {
 	for _, n := range names {
 		if vals, ok := c.GetQueryArray(n); ok && len(vals) > 0 {

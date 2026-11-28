@@ -16,9 +16,9 @@ import (
 	"github.com/TOSSI-Foundation/Tossi-libs/openapi"
 	"github.com/TOSSI-Foundation/Tossi-libs/openapi/Nnrf_NFManagement"
 	"github.com/TOSSI-Foundation/Tossi-libs/openapi/models"
-	udrContext "github.com/omec-project/udr/context"
-	"github.com/omec-project/udr/factory"
-	"github.com/omec-project/udr/logger"
+	udrContext "github.com/TOSSI-Foundation/tossi-udr/context"
+	"github.com/TOSSI-Foundation/tossi-udr/factory"
+	"github.com/TOSSI-Foundation/tossi-udr/logger"
 )
 
 func closeNFManagementResponseBody(res *http.Response, operation string) {

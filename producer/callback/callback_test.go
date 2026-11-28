@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/TOSSI-Foundation/Tossi-libs/openapi/models"
-	udr_context "github.com/omec-project/udr/context"
+	udr_context "github.com/TOSSI-Foundation/tossi-udr/context"
 )
 
 func TestSendOnDataChangeNotifyUsesCallbackReferenceDirectly(t *testing.T) {

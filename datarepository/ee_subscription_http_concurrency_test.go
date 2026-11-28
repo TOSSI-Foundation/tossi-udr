@@ -13,7 +13,7 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	udr_context "github.com/omec-project/udr/context"
+	udr_context "github.com/TOSSI-Foundation/tossi-udr/context"
 )
 
 // The producer-level tests in producer/data_repository_test.go drive
