@@ -111,7 +111,7 @@ func (udr *UDR) Start() {
 
 	logger.InitLog.Infow("Starting the NF services")
 
-	router := utilLogger.NewGinWithZap(logger.GinLog)
+	router := logger.NewGinWithZap(logger.GinLog)
 
 	datarepository.AddService(router)
 
